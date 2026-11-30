@@ -378,6 +378,98 @@ export function validateBriefV2(p) {
   return null;
 }
 
+// ---------- listen ----------
+// {built, queue:[{id, tags[], show, title, note?, length?, link, kind}],
+//  history?:[{id, title, ...}], music?:[{label, link}],
+//  audiobook?:{current, where[], activities[]}}
+const LISTEN_KINDS = ["podcast", "audiobook", "music"];
+
+export function validateListen(p) {
+  if (!p || typeof p !== "object") return "payload must be a JSON object";
+  if (!isStr(p.built)) return "built (ISO timestamp string) required";
+  if (!isArr(p.queue)) return "queue must be an array";
+  if (p.queue.length > 100) return "queue: more than 100 items, trim it";
+  const seen = new Set();
+  for (let i = 0; i < p.queue.length; i++) {
+    const q = p.queue[i];
+    const at = `queue[${i}]`;
+    if (!q || typeof q !== "object") return `${at} must be an object`;
+    if (!ID_RE.test(q.id || "")) return `${at}.id must match ${ID_RE}`;
+    if (seen.has(q.id)) return `${at}.id "${q.id}" is a duplicate`;
+    seen.add(q.id);
+    if (!isArr(q.tags) || !q.tags.every(isStr)) return `${at}.tags must be an array of strings`;
+    if (q.show !== undefined && !isStr(q.show)) return `${at}.show must be a string`;
+    if (!isTxt(q.title)) return `${at}.title required`;
+    if (q.note !== undefined && !isStr(q.note)) return `${at}.note must be a string`;
+    if (q.length !== undefined && !isStr(q.length) && !isNum(q.length))
+      return `${at}.length must be a string or a number of minutes`;
+    if (q.link !== undefined && !isHttps(q.link)) return `${at}.link must be an https URL`;
+    if (!LISTEN_KINDS.includes(q.kind)) return `${at}.kind must be ${LISTEN_KINDS.join("|")}`;
+  }
+  if (p.history !== undefined) {
+    if (!isArr(p.history)) return "history must be an array";
+    if (p.history.length > 500) return "history: more than 500 entries, the tape is long enough";
+    for (let i = 0; i < p.history.length; i++) {
+      const h = p.history[i];
+      if (!h || typeof h !== "object") return `history[${i}] must be an object`;
+      if (!ID_RE.test(h.id || "")) return `history[${i}].id must match ${ID_RE}`;
+      if (!isTxt(h.title)) return `history[${i}].title required`;
+    }
+  }
+  if (p.music !== undefined) {
+    if (!isArr(p.music)) return "music must be an array";
+    for (let i = 0; i < p.music.length; i++) {
+      const m = p.music[i];
+      if (!m || typeof m !== "object") return `music[${i}] must be an object`;
+      if (!isTxt(m.label)) return `music[${i}].label required`;
+      if (!isHttps(m.link)) return `music[${i}].link must be an https URL`;
+    }
+  }
+  if (p.audiobook !== undefined && p.audiobook !== null) {
+    const a = p.audiobook;
+    if (typeof a !== "object") return "audiobook must be an object";
+    if (!isTxt(a.current)) return "audiobook.current required";
+    const whereOk = (w) => isStr(w) || (w && typeof w === "object" && isStr(w.label));
+    if (!isArr(a.where) || !a.where.every(whereOk))
+      return "audiobook.where must be an array of strings or {label, note} rows";
+    if (!isArr(a.activities) || !a.activities.every(isStr))
+      return "audiobook.activities must be an array of strings";
+  }
+  return null;
+}
+
+// Career and feedback validators cut 2026-11-30 with /career and /feedback.
+
+// ---------- library ----------
+// {date, notes:[{id, title, folder, summary, updated, body, uri}]}
+// body is the note's markdown, already stripped of frontmatter by the pusher.
+export function validateLibrary(p) {
+  if (!p || typeof p !== "object") return "payload must be a JSON object";
+  if (!DATE_RE.test(p.date || "")) return "date must be YYYY-MM-DD";
+  if (!isArr(p.notes) || !p.notes.length) return "notes must be a non-empty array";
+  if (p.notes.length > 200) return "notes: 200 max, trim the index";
+  const seen = new Set();
+  for (let i = 0; i < p.notes.length; i++) {
+    const n = p.notes[i], at = `notes[${i}]`;
+    if (!n || typeof n !== "object") return `${at} must be an object`;
+    if (!ID_RE.test(n.id || "")) return `${at}.id must match ${ID_RE}`;
+    if (seen.has(n.id)) return `${at}.id duplicated: ${n.id}`;
+    seen.add(n.id);
+    if (!isStr(n.title) || !n.title.trim()) return `${at}.title required`;
+    if (!isStr(n.folder)) return `${at}.folder must be a string`;
+    if (!isStr(n.body) || !n.body.trim()) return `${at}.body required`;
+    if (n.body.length > 120000) return `${at}.body too long (120k max)`;
+    if (n.summary !== undefined && !isStr(n.summary)) return `${at}.summary must be a string`;
+    if (n.updated !== undefined && !isStr(n.updated)) return `${at}.updated must be a string`;
+    // uri lands in an href on the client, so the scheme is closed here too
+    if (n.uri !== undefined) {
+      if (!isStr(n.uri)) return `${at}.uri must be a string`;
+      if (!/^(obsidian:\/\/|https:\/\/)[^\s"'<>`]+$/.test(n.uri)) return `${at}.uri must be an obsidian:// or https:// url with no quotes or spaces`;
+    }
+  }
+  return null;
+}
+
 // ---------- moves ----------
 // {date, moves:{TICKER:{why, tone, sources:[{label,url}]}}}
 // tone is "up" | "down" | "flat" | "none": "none" means no explanation was

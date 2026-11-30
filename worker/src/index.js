@@ -32,10 +32,19 @@
 // Crystal v4 additions:
 //   POST /scan?date=          phone uploads the handwritten list, raw JPEG bytes
 //   GET  /scan?date=          that JPEG back, image/jpeg
+//   POST /listen             laptop pushes the queue (validated)
+//   GET  /listen              the queue
+//
+// Listen episodes (2026-10-05, gopher):
+//   POST   /episode?id=   laptop pushes one MP3, audio/mpeg bytes, metadata in
+//                        the x-episode-meta header (JSON, meta.date required)
+//   GET    /episode       the index {items:[meta]}, newest first
+//   GET    /episode?id=   the MP3 bytes. The phone may read both GETs.
+//   DELETE /episode?id=   laptop drops one
 //
 // Cut 2026-11-30 (use audit, Crystal System/Use-Audit): /answer, /feedback,
-// /reps, /career, /listen, /episode and /library, with their validators. They
-// now answer 404 like any unknown path.
+// /reps and /career, with their validators. They now answer 404 like any
+// unknown path.
 //
 // Files (2026-10-10, standby): PDFs and images David reads on the phone.
 //   POST   /file?id=      laptop pushes one file, raw bytes, metadata in the
@@ -54,7 +63,7 @@
 //   GET  /deskapprove        drain polls approvals
 //   POST /deskboard          laptop pushes the derived board
 //
-// scan: and deskaudio: keys carry a 14 day expirationTtl. Nothing else does,
+// scan:, deskaudio: and episode: keys carry a 14 day expirationTtl. Nothing else does,
 // because the vault merge depends on pulling ticks and captures on its own clock.
 // Media never rides inside JSON: those routes take raw bytes, no base64.
 //
@@ -70,8 +79,9 @@ import { handleUpdate } from "./update.js";
 import {
   validateNews,
   validateMarkets,
-  validateHoldings, validateMoves,
+  validateHoldings, validateLibrary, validateMoves,
   validateBriefV2,
+  validateListen,
   validateShopping,
   validateBolt,
   DATE_RE,
@@ -88,6 +98,15 @@ const CORS = {
 };
 const MAX_BODY = 1024 * 1024;
 // encoded caps per route, checked on content-length before anything is read
+//
+// /library outgrew the default 1 MiB on 2026-08-14 and every push since was
+// refused, which is a SILENT staleness bug: the pusher exits non-zero, the
+// Worker keeps serving the last payload that fit, and the Library tab looks
+// perfectly healthy while showing a two-day-old vault. KV values may be 25 MiB,
+// so the ceiling here was never the storage, it was this constant.
+// The real remaining ceiling is the PHONE: library.js caches the whole payload
+// in localStorage on an origin shared with five other PWAs. push_library.py
+// warns well below this number for that reason.
 const BODY_CAP = {
   "/scan": 2 * 1024 * 1024,
   // 6 MB until 2026-09-02, which is what forced the phone's 5-minute recording
@@ -96,6 +115,9 @@ const BODY_CAP = {
   // room for the metadata write beside it. At the recorder's 64 kbps that is
   // over 40 minutes of speech; the phone stops itself at 30 to stay clear.
   "/deskaudio": 20 * 1024 * 1024,
+  "/library": 4 * 1024 * 1024,
+  // the daily Listen episode, built at 32 kbps mono: 25 minutes is about 6 MB
+  "/episode": 20 * 1024 * 1024,
   // a phone deliverable: a typeset PDF is usually under 1 MB, a scanned one a few MB
   "/file": 20 * 1024 * 1024,
 };
@@ -255,9 +277,29 @@ async function putDated(env, prefix, date, raw, ttl = 0) {
   if (date >= latestDate) await env.STORE.put(`${prefix}:latest`, raw);
 }
 
-// The file's metadata rides in a header beside the raw bytes so they never
-// pass through JSON. Whitelisted fields only, every string one line and
-// clipped; anything else in the header is dropped, not stored.
+// The episode's metadata rides in a header beside the raw MP3 so the bytes never
+// pass through JSON. Whitelisted fields only, every string one line and clipped;
+// anything else in the header is dropped, not stored.
+function episodeMeta(m) {
+  if (!m || typeof m !== "object" || Array.isArray(m)) throw new Error("meta");
+  const chapters = (Array.isArray(m.chapters) ? m.chapters : []).slice(0, 24)
+    .filter((c) => c && Number.isFinite(Number(c.t)))
+    .map((c) => ({ t: Math.max(0, Math.round(Number(c.t))), title: oneLine(c.title, 80) }));
+  const sources = (Array.isArray(m.sources) ? m.sources : []).slice(0, 12)
+    .map((s) => ({ name: oneLine(s && s.name, 60), asof: oneLine(s && s.asof, 40) }));
+  return {
+    date: oneLine(m.date, 10),
+    kind: oneLine(m.kind, 20),
+    title: oneLine(m.title, 120),
+    built: oneLine(m.built, 40),
+    asof: oneLine(m.asof, 160),
+    seconds: Math.max(0, Math.round(Number(m.seconds) || 0)),
+    chapters,
+    sources,
+  };
+}
+
+// Same shape as episodeMeta: whitelisted, one line, clipped.
 function fileMeta(m) {
   if (!m || typeof m !== "object" || Array.isArray(m)) throw new Error("meta");
   return {
@@ -266,6 +308,15 @@ function fileMeta(m) {
     note: oneLine(m.note, 200),
     made: oneLine(m.made, 40),
   };
+}
+
+async function episodeIndex(env) {
+  try {
+    const v = JSON.parse((await env.STORE.get("episodeidx")) || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
 }
 
 async function fileIndex(env) {
@@ -769,6 +820,28 @@ export default {
       return json(200, { ok: true, asOf: body.asOf, positions: body.positions.length });
     }
 
+    // ---------- library ----------
+    // The vault index: the write-ups themselves, so the phone can read them
+    // offline instead of bouncing to Obsidian. Same latest-wins shape as
+    // holdings; the laptop pushes, the phone reads.
+    if (path === "/library" && method === "GET") {
+      const raw = await env.STORE.get("library:latest");
+      if (!raw) return json(404, { error: "no library yet" });
+      return raw200(raw);
+    }
+
+    if (path === "/library" && method === "POST") {
+      // capFor, not the default: BODY_CAP raises /library above the 1 MiB that
+      // every other JSON route is fine with. readBody cannot see `path`, so the
+      // cap is passed here. Any future oversized route needs this same line.
+      const { raw, body, err } = await readBody(request, capFor(path));
+      if (err) return err;
+      const bad = validateLibrary(body);
+      if (bad) return json(400, { error: bad });
+      await env.STORE.put("library:latest", raw);
+      return json(200, { ok: true, notes: body.notes.length });
+    }
+
     // ---------- moves ----------
     // Why each ticker moved today, lifted from the market-close digest. The
     // Money tab shows it next to the red number instead of leaving David to
@@ -786,6 +859,22 @@ export default {
       if (bad) return json(400, { error: bad });
       await env.STORE.put("moves:latest", raw);
       return json(200, { ok: true, date: body.date, tickers: Object.keys(body.moves).length });
+    }
+
+    // ---------- listen ----------
+    if (path === "/listen" && method === "GET") {
+      const raw = await env.STORE.get("listen:latest");
+      if (!raw) return json(404, { error: "no queue yet" });
+      return raw200(raw);
+    }
+
+    if (path === "/listen" && method === "POST") {
+      const { raw, body, err } = await readBody(request);
+      if (err) return err;
+      const bad = validateListen(body);
+      if (bad) return json(400, { error: bad });
+      await env.STORE.put("listen:latest", raw);
+      return json(200, { ok: true, queue: body.queue.length });
     }
 
     if (path === "/shopping" && method === "GET") {
@@ -861,6 +950,60 @@ export default {
       return json(200, { ok: true, date: qdate, bytes: buf.byteLength });
     }
 
+    // ---------- episode: audio files for the Listen tab ----------
+    // David, 2026-10-05/06: audio he plays on a walk, listed in Listen so he can
+    // "just click on and listen to." The daily episode is built minutes before
+    // delivery from live state (his rule: "made after our last conversation")
+    // and may be rebuilt; a push with the same id overwrites it, and meta.built
+    // is the version the phone compares. Clips of other people's podcasts ride
+    // inside these MP3s, so the bytes stay behind the key with a 14 day TTL,
+    // never a public URL or feed.
+    if (path === "/episode") {
+      const id = url.searchParams.get("id") || "";
+      if (id && !ID_RE.test(id)) return json(400, { error: "bad id" });
+
+      if (method === "POST") {
+        if (!id) return json(400, { error: "id required" });
+        let meta;
+        try {
+          meta = episodeMeta(JSON.parse(request.headers.get("x-episode-meta") || "{}"));
+        } catch {
+          return json(400, { error: "bad x-episode-meta" });
+        }
+        if (!DATE_RE.test(meta.date)) return json(400, { error: "meta.date required (YYYY-MM-DD)" });
+        const { buf, err } = await readBlob(request, capFor(path), ["audio/mpeg"]);
+        if (err) return err;
+        meta = { ...meta, id, bytes: buf.byteLength, at: new Date().toISOString() };
+        await env.STORE.put(`episode:${id}`, buf, { expirationTtl: BLOB_TTL });
+        const items = (await episodeIndex(env)).filter((i) => i && i.id !== id);
+        items.push(meta);
+        // newest date first, then newest build; the blobs expire on their own,
+        // so the index only keeps what can still be played
+        items.sort((x, y) => (y.date + y.at).localeCompare(x.date + x.at));
+        await env.STORE.put("episodeidx", JSON.stringify(items.slice(0, 20)));
+        return json(200, { ok: true, id, bytes: buf.byteLength, built: meta.built });
+      }
+
+      if (method === "GET" && !id) {
+        const cutoff = new Date(Date.now() - BLOB_TTL * 1000).toISOString();
+        return json(200, { items: (await episodeIndex(env)).filter((i) => i && i.at > cutoff) });
+      }
+
+      if (method === "GET") {
+        const buf = await env.STORE.get(`episode:${id}`, "arrayBuffer");
+        if (!buf) return json(404, { error: "no episode with that id" });
+        return bytes200(buf, "audio/mpeg");
+      }
+
+      if (method === "DELETE") {
+        if (!id) return json(400, { error: "id required" });
+        await env.STORE.delete(`episode:${id}`);
+        const items = (await episodeIndex(env)).filter((i) => i && i.id !== id);
+        await env.STORE.put("episodeidx", JSON.stringify(items));
+        return json(200, { ok: true, id, remaining: items.length });
+      }
+    }
+
     // ---------- clock: the day clock (staircase, David 2026-11-09) ----------
     // "time how long i spend doing each thing cause only when i have data and
     // consistency can i tell how i can change." The phone posts one whole
@@ -923,7 +1066,8 @@ export default {
     // ---------- file: PDFs and images for the Files tab ----------
     // David, 2026-10-10: ntfy attachments expire in hours and the Drive folder
     // was a detour ("can Crystal not do it?"). A session pushes a deliverable
-    // with push_file.py; the phone lists it on the FILES tab, caches the
+    // with push_file.py; the phone lists it on the FILES tab (and at the top of
+    // LIBRARY), caches the
     // bytes for no-signal reading, and opens it in the iPhone viewer. Behind
     // the key like everything else, 30 day TTL, the index keeps the newest 50.
     if (path === "/file") {

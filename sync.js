@@ -50,6 +50,18 @@ export function setTick(date, id, done, extra) {
   if (!stored || !queued) syncStamp("not saved on this phone");
 }
 
+export function queueCapture(text) {
+  const date = todayIso();
+  const item = { type: "capture", date, text, at: nowIso() };
+  const q = lsGet("brief.queue", []);
+  q.push(item);
+  lsSet("brief.queue", q);
+  const caps = lsGet("brief.caps." + date, []);
+  caps.push({ text, at: item.at, sent: false });
+  lsSet("brief.caps." + date, caps);
+  flush();
+}
+
 // The Desk inbox rides the same FIFO pump. The Worker's /desk route never
 // returns any 4xx but 401, so the drop-the-head rule below can never eat a
 // Desk note the way a validation 400 would.

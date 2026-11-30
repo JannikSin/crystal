@@ -1,5 +1,5 @@
 // Self-check for the Crystal Worker's payload contracts (news, markets,
-// holdings, brief v2, shopping). Imports the exact validators
+// holdings, brief v2, listen, shopping). Imports the exact validators
 // the Worker runs, feeds them a good fixture and a set of deliberately broken
 // ones, and asserts each break is caught with an error that names the field.
 // Fixture values are fake on purpose. No network, no state.
@@ -10,6 +10,7 @@ import {
   validateMarkets,
   validateHoldings,
   validateBriefV2,
+  validateListen,
   validateShopping,
   ID_RE,
 } from "../worker/src/validate.js";
@@ -243,6 +244,55 @@ assert.match(validateBriefV2(brokenGrant), /outstanding\.pick/);
 const brokenExpiry = JSON.parse(JSON.stringify(goodBrief));
 brokenExpiry.reward.outstanding.expires = "soon";
 assert.match(validateBriefV2(brokenExpiry), /expires/);
+
+// ---------- listen ----------
+const ep = (over = {}) => ({
+  id: "acquired-tsmc",
+  tags: ["tech-founders"],
+  show: "Acquired",
+  title: "TSMC, part one",
+  note: "Long one, split it over two commutes.",
+  length: 212,
+  link: "https://example.com/acquired-tsmc",
+  kind: "podcast",
+  ...over,
+});
+
+const goodListen = {
+  built: "2026-08-08T06:30:00",
+  queue: [ep(), ep({ id: "zebras-ch4", show: "Zebras", title: "Chapter 4", kind: "audiobook", length: "48m" })],
+  history: [{ id: "acquired-nvidia", title: "Nvidia, part three", at: "2026-08-01" }],
+  music: [{ label: "Deep work", link: "https://example.com/playlist" }],
+  audiobook: {
+    current: "Why Zebras Do Not Get Ulcers",
+    where: ["Libby", "Spotify", "Audible"],
+    activities: ["gym", "commute", "chores"],
+  },
+};
+
+assert.equal(validateListen(goodListen), null, "good listen payload must pass");
+assert.equal(validateListen({ built: "x", queue: [] }), null, "an empty queue is legal");
+assert.match(validateListen({ ...goodListen, built: 5 }), /built/);
+assert.match(validateListen({ ...goodListen, queue: "x" }), /queue/);
+assert.match(validateListen({ ...goodListen, queue: [ep({ id: "NO" })] }), /id/);
+assert.match(validateListen({ ...goodListen, queue: [ep(), ep()] }), /duplicate/);
+assert.match(validateListen({ ...goodListen, queue: [ep({ tags: [1] })] }), /tags/);
+assert.match(validateListen({ ...goodListen, queue: [ep({ show: 5 })] }), /show/);
+assert.equal(validateListen({ ...goodListen, queue: [ep({ show: undefined })] }), null,
+  "show is optional; the pipeline folds it into title");
+assert.match(validateListen({ ...goodListen, queue: [ep({ link: "http://example.com" })] }), /link/);
+assert.match(validateListen({ ...goodListen, queue: [ep({ kind: "video" })] }), /kind/);
+assert.match(
+  validateListen({ ...goodListen, queue: Array.from({ length: 101 }, (_, i) => ep({ id: `ep-${i}` })) }),
+  /queue/,
+);
+assert.match(validateListen({ ...goodListen, history: [{ id: "X", title: "y" }] }), /history\[0\]\.id/);
+assert.match(validateListen({ ...goodListen, music: [{ label: "x", link: "spotify:uri" }] }), /music\[0\]\.link/);
+assert.match(validateListen({ ...goodListen, audiobook: { current: "", where: [], activities: [] } }), /current/);
+assert.match(
+  validateListen({ ...goodListen, audiobook: { current: "Behave", where: "Libby", activities: [] } }),
+  /where/,
+);
 
 // ---------- shopping ----------
 const goodShop = {

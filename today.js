@@ -4,7 +4,7 @@
 // priority order of what needs to get done ... only time blocks are classes").
 // Top to bottom: Fixed today (calendar classes, meetings, exams and lights out,
 // the only clocks on the screen), Next up (one ordered list, order.js), the
-// daily floor, the rest of today folded, then the board.
+// day's news episode, the daily floor, the rest of today folded, then the board.
 // The five slot bands and the now-line that ran here from 2026-08 are gone. The
 // payload still carries each item's slot `t` (the Worker requires it); its one
 // reader left is isScanItem below (floor + "night" = the handwritten list).
@@ -17,7 +17,7 @@ import {
   localTicks, isDone, setTick, tickControl, flush, uploadEnqueue,
 } from "./sync.js";
 import { boardSection } from "./desk.js";
-import { nextList, anchorsFor, frontAge, clock, inWords, STALE_MS } from "./order.js";
+import { nextList, anchorsFor, todaysNews, frontAge, clock, inWords, STALE_MS } from "./order.js";
 
 // The scanned handwritten list arrives as ordinary timeline items under this
 // section. The pen glyph is the only thing that separates his own writing from
@@ -149,8 +149,8 @@ function render(offlineNote, emptyDayNote) {
   // the stale-brief banner already exists to prevent.
   // David, 2026-10-13: "Priority list, not slots." Top to bottom: what is
   // fixed today (the only clocks on the screen), ONE ordered list of what to
-  // do next, the daily floor, then everything else the day owes folded away.
-  // The five slot bands this replaced are gone.
+  // do next, the day's news episode, the daily floor, then everything else the
+  // day owes folded away. The five slot bands this replaced are gone.
   const placed = new Set();
   if (isToday || stale) {
     const fp = brief.front || {};
@@ -158,6 +158,7 @@ function render(offlineNote, emptyDayNote) {
     // only the action cards the list actually shows count as placed; one cut
     // by the cap falls through to "Rest of today", so every tick still renders
     root.appendChild(nextSection(fp, date, actionItems(), placed));
+    root.appendChild(listenLine());
   }
   root.appendChild(floorSection(date, placed));
   const rest = restSection(date, placed);
@@ -185,10 +186,10 @@ function render(offlineNote, emptyDayNote) {
 // Markets merged into the Money tab, and Shop's route is #/shopping. Kept here
 // rather than in the payload because a route is the app's business, not the
 // laptop's: a renamed tab must not require a laptop push to fix the links.
-// Career, Listen and Library were cut (2026-11-30); a payload row for one of
-// them is skipped by tabStrip.
+// Career was cut (2026-11-30); a payload row for it is skipped by tabStrip.
 const TAB_ROUTE = {
-  news: "news", markets: "money", money: "money", shop: "shopping",
+  news: "news", markets: "money", money: "money",
+  listen: "listen", shop: "shopping", library: "library",
 };
 
 // ---- the task board: tick it here, it closes in the vault ----
@@ -312,6 +313,38 @@ function fixedSection(fp) {
     det.appendChild(pu);
     sec.appendChild(det);
   }
+  return sec;
+}
+
+// ---- the day's news episode, one line that opens Listen ----
+// The index only (a few hundred bytes), once a day; never the audio, which is
+// Listen's to fetch (tribunal Red Team, Ledger).
+const NEWS_KEY = "crystal.today.news";
+function listenLine() {
+  const sec = el("section", { class: "front-tabs" });
+  const paint = (meta) => {
+    sec.innerHTML = "";
+    if (!meta) { sec.hidden = true; return; }
+    sec.hidden = false;
+    const btn = el("button", { type: "button", class: "tablink" });
+    btn.appendChild(el("span", { class: "tabname" }, "Listen"));
+    const mins = meta.seconds ? ", " + Math.round(meta.seconds / 60) + " min" : "";
+    btn.appendChild(el("span", { class: "tabtop" })).textContent = "▶ " + String(meta.title || "Today's news") + mins;
+    btn.addEventListener("click", () => go("#/listen"));
+    const ul = el("ul", { class: "tabstrip" });
+    ul.appendChild(el("li", { class: "tabline" })).appendChild(btn);
+    sec.appendChild(ul);
+  };
+  const today = todayIso();
+  const cached = lsGet(NEWS_KEY, null);
+  if (cached && cached.date === today && cached.meta) { paint(cached.meta); return sec; }
+  paint(null);
+  api("/episode").then((d) => {
+    const meta = todaysNews((d && d.items) || [], today);
+    // a miss is not cached: the episode may land later in the morning
+    if (meta) lsSet(NEWS_KEY, { date: today, meta });
+    paint(meta);
+  }).catch(() => {});
   return sec;
 }
 
@@ -779,7 +812,10 @@ let wantWake = false;
 let sentinel = null;
 let wakeState = "off"; // off | on | na
 
-function wakeButton() {
+// Exported 2026-08-22 so the Listen tab can carry the same toggle: he listens
+// on the gym floor with the phone down, which is the other place a dark screen
+// costs him something. One implementation, one sentinel, two screens.
+export function wakeButton() {
   const b = el("button", { type: "button", class: "wake", "data-state": wakeState, "aria-label": "Keep the screen awake" }, "🌙");
   b.title = "Keep the screen awake";
   b.addEventListener("click", async () => {

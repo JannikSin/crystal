@@ -1,12 +1,14 @@
-// app.js: the router and the boot. Seven tabs, one table, no framework.
+// app.js: the router and the boot. Nine tabs, one table, no framework.
 // Each tab module owns its own fetching, caching and rendering; this file only
 // decides which one gets the screen.
 
-import { root, tabbar, key, keyScreen, setRouter, go, el, here, idbDel } from "./core.js";
+import { root, tabbar, key, keyScreen, setRouter, go, el, here } from "./core.js";
 import { flush, flushUploads, queueDesk, uploadEnqueue } from "./sync.js";
 import * as today from "./today.js";
 import * as news from "./news.js";
 import * as money from "./money.js";
+import * as listen from "./listen.js";
+import * as library from "./library.js";
 import * as files from "./files.js";
 import * as shopping from "./shopping.js";
 import * as clock from "./clock.js";
@@ -18,24 +20,20 @@ import * as update from "./update.js";
 // tab followed the same day: its digest lives at the foot of Money now.
 // The Day clock (staircase, David 2026-11-09): its tab, plus the "now doing"
 // pill mounted below so the running block is visible on every tab.
-// The use audit cuts (2026-11-30, sw v47): Career, Listen, the news audio
-// episode, Library and the reward strip are gone, unused per the evidence in
-// Crystal System/Use-Audit. Files, which lived at the top of Library, is its
-// own tab now. Old #/listen, #/library and #/career links land on Today.
-const ROUTES = { today, update, clock, news, money, shopping, files };
-// the cut tabs' cached payloads have no reader any more; drop them from this phone
+// The use audit cuts (2026-11-30, sw v48): Career, the interview recorder and
+// the reward strip are gone. Listen, the news audio episode and Library stay
+// (David, 2026-11-30 5:05 pm: he listens at the gym). Files also gets its own
+// tab; its shelf still sits at the top of Library. Old #/career links land on
+// Today.
+const ROUTES = { today, update, clock, news, money, shopping, listen, library, files };
+// the cut features' cached payloads have no reader any more; drop them from this phone
 try {
-  ["crystal.career", "crystal.reps", "crystal.listen", "crystal.listenMode", "crystal.listenFilters",
-    "crystal.library", "crystal.libSeen", "crystal.libKnown", "crystal.libFolder",
-    "crystal.episode.pos", "crystal.episode.rate", "crystal.episode.list",
-    "crystal.today.news", "crystal.answeredQids", "crystal.recorded"].forEach((k) => localStorage.removeItem(k));
+  ["crystal.career", "crystal.reps", "crystal.answeredQids", "crystal.recorded"].forEach((k) => localStorage.removeItem(k));
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const k = localStorage.key(i);
     if (k && k.indexOf("crystal.reveal.") === 0) localStorage.removeItem(k);
   }
 } catch (e) {}
-idbDel("crystal.library");
-idbDel("crystal.episode.blob");
 
 function route() {
   if (!key()) { keyScreen(""); return; }
@@ -68,6 +66,8 @@ function route() {
 
 setRouter(route);
 clock.mountPill();
+// the Library tab's count of new notes written for him, painted from the saved vault at launch
+library.paintBadge();
 tabbar.querySelectorAll("button").forEach((b) => {
   b.addEventListener("click", () => go("#/" + b.getAttribute("data-tab")));
 });

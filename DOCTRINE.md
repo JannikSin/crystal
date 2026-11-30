@@ -24,8 +24,8 @@ Shape: Crystal `System/App-Doctrine.md`.
 ## Article 0. The job
 
 **Crystal is the phone surface for a life that is planned on a laptop: it is
-where the day, the Daily Update, the news, the markets, the money and the files
-made for him arrive, so David does not have to hold any of it in his head or hunt for it
+where the day, the Daily Update, the news, the markets, the money, the listen
+queue with the daily news episode, the library and the files made for him arrive, so David does not have to hold any of it in his head or hunt for it
 in Obsidian.**
 
 It is one of exactly **two function apps** in the portfolio; everything else is a
@@ -85,12 +85,13 @@ surface is built for that and nothing may require same-day fidelity.
 
 ## Article 3. Settled. Do not re-litigate
 
-- **Seven tabs, one layout language each.** Today is a priority list (David,
+- **Nine tabs, one layout language each.** Today is a priority list (David,
   2026-10-13: "Priority list, not slots"; only real anchors carry a clock),
   Update the morning page, Clock a switch log, News the paper, Money a ledger
-  with the market digest, Shop a list, Files a shelf. Career left for Whiteboard
-  on 2026-10-13; Library, Listen, the news audio episode and the reward strip
-  were cut 2026-11-30 (use audit, no evidence of use). The v4 rebuild
+  with the market digest, Shop a list, Library the vault, Listen a queue (with
+  the daily news episode; he listens at the gym), Files a shelf. Career left for
+  Whiteboard on 2026-10-13; the reward strip, the interview recorder and the
+  Update tab's plan:/did: boxes were cut 2026-11-30 (use audit). The v4 rebuild
   (2026-08-08) replaced one 1,350-line `app.js` with ES modules and no build
   step; do not reconsolidate.
 - **Payload contracts are enforced on POST** in `worker/src/validate.js`, with a

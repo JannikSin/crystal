@@ -7,8 +7,9 @@
 // what only he can decide. Built each morning by crystal-assistant/daily_update.py.
 //
 // Everything he writes here goes to the Desk queue (offline-safe), never to a new
-// route: "plan: ..." is tomorrow's point, "did: ..." is tonight's look back,
-// "idea yes <id>" / "idea no <id>" is a vote. daily_update.py pull() files them.
+// route: "report: ..." is the morning report, "idea yes <id>" / "idea no <id>" is
+// a vote. daily_update.py pull() files them. The plan: and did: boxes were cut
+// 2026-11-30 (the assistant no longer captures them).
 
 import { root, el, md, lsGet, lsSet, loadCached, appFooter, emptyState, isTab, todayIso, fmtDay } from "./core.js";
 import { queueDesk } from "./sync.js";
@@ -89,12 +90,9 @@ function render(d, note, empty) {
   if (note) page.appendChild(el("div", { class: "dim" }, esc(note)));
 
   const today = todayIso();
-  const evening = new Date().getHours() >= 15;
-  const tomorrowKey = "upd.plan." + today;   // tonight's plan for tomorrow
-  const didKey = "upd.did." + today;
 
   if (!d || empty) {
-    page.appendChild(emptyState("🌅", "No update yet", "The first one builds tomorrow morning. Tonight, write tomorrow's point below."));
+    page.appendChild(emptyState("🌅", "No update yet", "The first one builds tomorrow morning."));
   } else {
     // David 11/26: "having things on crystal to do instead of instagram". First on the
     // page, because a free moment is when he opens it. Done greys a row here and tells
@@ -244,13 +242,9 @@ function render(d, note, empty) {
       "report:", "upd.report." + today));
   }
 
-  // the night-before loop: always at the foot, the main event after 3 pm
-  if (evening) {
-    page.appendChild(writeBox("How did today go?", "What you did against today's point, and one line on why.", "did:", didKey));
-    page.appendChild(writeBox("Tomorrow's point", "One goal for tomorrow and the very first step. Then dead spot: when tomorrow's free stretch is and what fills it. Under 3 minutes.", "plan:", tomorrowKey));
-  } else {
-    page.appendChild(writeBox("Change today's point", "Only if last night's no longer fits.", "plan:", "upd.replan." + today));
-  }
+  // The night-before boxes ("How did today go?", "Tomorrow's point", "Change
+  // today's point") were cut 2026-11-30: they posted plan: and did: notes that
+  // the assistant no longer captures.
 
   const o = d && d.opens;
   page.appendChild(el("p", { class: "end" }, "That is the update." + (o && o.of ? " Opened " + o.opened + " of the last " + o.of + " mornings." : "")));

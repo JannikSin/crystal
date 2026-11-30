@@ -158,3 +158,10 @@ export function frontAge(front, now) {
   if (isNaN(a)) return null;
   return (now || new Date()).getTime() - a;
 }
+
+// The day's news episode in Listen: kind "news" dated today, the two-voice
+// "-duet" edition preferred.
+export function todaysNews(items, todayIso) {
+  const all = (items || []).filter((m) => m && m.kind === "news" && m.date === todayIso);
+  return all.find((m) => /-duet$/.test(m.id || "")) || all[0] || null;
+}
