@@ -14,7 +14,7 @@ preview_urls = false
 #   BRIEF_KEYS  - optional, comma separated. Every key in it is accepted as a
 #                 laptop key. Put the new one here, cut over, then drop the old.
 #   PHONE_KEY   - the phone key. GET on any payload route except /deskaudio, plus
-#                 POST on ticks/capture/newsread/scan/desk/clock. It can never push
+#                 POST on ticks/capture/newsread/scan/desk. It can never push
 #                 a payload and never reads back the audio.
 #   PHONE_KEYS  - optional, comma separated rotation set for the phone key.
 # Both singular and plural are read, so the plural can stay unset day to day.

@@ -132,7 +132,14 @@
 //      crystal-assistant stops calling the cut routes (/career /reps /answer
 //      /feedback). v47 was the unlanded first cut; skipped so no phone can
 //      hold a stale v47.
-const CACHE = "crystal-v48";
+// v49: the Day clock is retired (2026-11-30, David: "retire the clock part of
+//      crystal"). clock.js and clockcore.js leave the tree and the precache,
+//      the Clock tab and the now-doing pill go (index.html, app.js, app.css),
+//      sync.js loses queueClock, and app.js clears crystal.clock.* and any
+//      queued clock snapshot on boot. Eight tabs. Deploy the Worker (no more
+//      /clock, /clockconfig) only AFTER crystal-assistant stops reading /clock
+//      and pushing /clockconfig.
+const CACHE = "crystal-v49";
 
 const PRECACHE = [
   "./",
@@ -142,8 +149,6 @@ const PRECACHE = [
   "./sync.js",
   "./today.js",
   "./order.js",
-  "./clock.js",
-  "./clockcore.js",
   "./news.js",
   "./prose.js",
   "./update.js",

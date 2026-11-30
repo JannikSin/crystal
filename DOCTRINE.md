@@ -69,7 +69,7 @@ surface is built for that and nothing may require same-day fidelity.
    `x-brief-key` header and only that header; there is no `?key=` path.
    `BRIEF_KEY` is the laptop and reaches every route including deleting recorded
    audio. `PHONE_KEY` is this app: GET on payloads, POST on `/ticks`, `/capture`,
-   `/newsread`, `/scan`, `/desk*`, `/clock`, nothing else. **Put the phone key
+   `/newsread`, `/scan`, `/desk*`, nothing else. **Put the phone key
    in the app, never the laptop key.**
 5. **Never show a number, a percent, a ring, a bar, or red on an earned-fun
    surface**, and never the words *streak, perfect, failed, reset, broken,
@@ -85,13 +85,14 @@ surface is built for that and nothing may require same-day fidelity.
 
 ## Article 3. Settled. Do not re-litigate
 
-- **Nine tabs, one layout language each.** Today is a priority list (David,
+- **Eight tabs, one layout language each.** Today is a priority list (David,
   2026-10-13: "Priority list, not slots"; only real anchors carry a clock),
-  Update the morning page, Clock a switch log, News the paper, Money a ledger
+  Update the morning page, News the paper, Money a ledger
   with the market digest, Shop a list, Library the vault, Listen a queue (with
   the daily news episode; he listens at the gym), Files a shelf. Career left for
   Whiteboard on 2026-10-13; the reward strip, the interview recorder and the
-  Update tab's plan:/did: boxes were cut 2026-11-30 (use audit). The v4 rebuild
+  Update tab's plan:/did: boxes were cut 2026-11-30 (use audit), and the Day
+  clock (Clock tab, now-doing pill, `/clock`) was retired the same day. The v4 rebuild
   (2026-08-08) replaced one 1,350-line `app.js` with ES modules and no build
   step; do not reconsolidate.
 - **Payload contracts are enforced on POST** in `worker/src/validate.js`, with a
