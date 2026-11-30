@@ -1,5 +1,5 @@
 // Self-check for the Crystal Worker's payload contracts (news, markets,
-// holdings, brief v2, listen, career, feedback). Imports the exact validators
+// holdings, brief v2, shopping). Imports the exact validators
 // the Worker runs, feeds them a good fixture and a set of deliberately broken
 // ones, and asserts each break is caught with an error that names the field.
 // Fixture values are fake on purpose. No network, no state.
@@ -10,10 +10,7 @@ import {
   validateMarkets,
   validateHoldings,
   validateBriefV2,
-  validateListen,
-  validateCareer,
   validateShopping,
-  validateFeedback,
   ID_RE,
 } from "../worker/src/validate.js";
 import assert from "node:assert";
@@ -246,146 +243,6 @@ assert.match(validateBriefV2(brokenGrant), /outstanding\.pick/);
 const brokenExpiry = JSON.parse(JSON.stringify(goodBrief));
 brokenExpiry.reward.outstanding.expires = "soon";
 assert.match(validateBriefV2(brokenExpiry), /expires/);
-
-// ---------- listen ----------
-const ep = (over = {}) => ({
-  id: "acquired-tsmc",
-  tags: ["tech-founders"],
-  show: "Acquired",
-  title: "TSMC, part one",
-  note: "Long one, split it over two commutes.",
-  length: 212,
-  link: "https://example.com/acquired-tsmc",
-  kind: "podcast",
-  ...over,
-});
-
-const goodListen = {
-  built: "2026-08-08T06:30:00",
-  queue: [ep(), ep({ id: "zebras-ch4", show: "Zebras", title: "Chapter 4", kind: "audiobook", length: "48m" })],
-  history: [{ id: "acquired-nvidia", title: "Nvidia, part three", at: "2026-08-01" }],
-  music: [{ label: "Deep work", link: "https://example.com/playlist" }],
-  audiobook: {
-    current: "Why Zebras Do Not Get Ulcers",
-    where: ["Libby", "Spotify", "Audible"],
-    activities: ["gym", "commute", "chores"],
-  },
-};
-
-assert.equal(validateListen(goodListen), null, "good listen payload must pass");
-assert.equal(validateListen({ built: "x", queue: [] }), null, "an empty queue is legal");
-assert.match(validateListen({ ...goodListen, built: 5 }), /built/);
-assert.match(validateListen({ ...goodListen, queue: "x" }), /queue/);
-assert.match(validateListen({ ...goodListen, queue: [ep({ id: "NO" })] }), /id/);
-assert.match(validateListen({ ...goodListen, queue: [ep(), ep()] }), /duplicate/);
-assert.match(validateListen({ ...goodListen, queue: [ep({ tags: [1] })] }), /tags/);
-assert.match(validateListen({ ...goodListen, queue: [ep({ show: 5 })] }), /show/);
-assert.equal(validateListen({ ...goodListen, queue: [ep({ show: undefined })] }), null,
-  "show is optional; the pipeline folds it into title");
-assert.match(validateListen({ ...goodListen, queue: [ep({ link: "http://example.com" })] }), /link/);
-assert.match(validateListen({ ...goodListen, queue: [ep({ kind: "video" })] }), /kind/);
-assert.match(
-  validateListen({ ...goodListen, queue: Array.from({ length: 101 }, (_, i) => ep({ id: `ep-${i}` })) }),
-  /queue/,
-);
-assert.match(validateListen({ ...goodListen, history: [{ id: "X", title: "y" }] }), /history\[0\]\.id/);
-assert.match(validateListen({ ...goodListen, music: [{ label: "x", link: "spotify:uri" }] }), /music\[0\]\.link/);
-assert.match(validateListen({ ...goodListen, audiobook: { current: "", where: [], activities: [] } }), /current/);
-assert.match(
-  validateListen({ ...goodListen, audiobook: { current: "Behave", where: "Libby", activities: [] } }),
-  /where/,
-);
-
-// ---------- career ----------
-const co = (over = {}) => ({
-  rank: 1,
-  name: "Ursa Major",
-  facet: "Hadley engine test cadence",
-  text: "Small team, they publish hotfire cadence in press notes.",
-  ...over,
-});
-
-const goodCareer = {
-  built: "2026-08-08T06:30:00",
-  spotlight: co(),
-  roster: [co(), co({ rank: 2, name: "Agile Space" })],
-  outreach: { name: "Jane Doe", body: "Short note about the annulus work.", tickId: "outreach-jane-doe" },
-  signals: { date: "2026-08-08", items: ["Two new test-stand roles posted."] },
-  aeroDated: "Week of Aug 3",
-};
-
-assert.equal(validateCareer(goodCareer), null, "good career payload must pass");
-assert.equal(validateCareer({ built: "x", roster: [] }), null, "an empty roster is legal");
-assert.match(validateCareer({ ...goodCareer, built: 5 }), /built/);
-assert.match(validateCareer({ ...goodCareer, roster: "x" }), /roster/);
-assert.match(validateCareer({ ...goodCareer, roster: [co({ rank: "one" })] }), /rank/);
-assert.match(validateCareer({ ...goodCareer, roster: [co({ name: " " })] }), /name/);
-assert.match(validateCareer({ ...goodCareer, roster: [co({ facet: "" })] }), /facet/);
-assert.match(validateCareer({ ...goodCareer, spotlight: co({ text: 12 }) }), /spotlight\.text/);
-assert.match(
-  validateCareer({ ...goodCareer, roster: Array.from({ length: 41 }, () => co()) }),
-  /roster/,
-);
-assert.match(
-  validateCareer({ ...goodCareer, outreach: { name: "Jane", body: "x", tickId: "NOPE" } }),
-  /tickId/,
-);
-assert.match(validateCareer({ ...goodCareer, signals: { date: "friday", items: [] } }), /signals\.date/);
-assert.match(
-  validateCareer({ ...goodCareer, signals: { date: "2026-08-08", items: [7] } }),
-  /signals\.items/,
-);
-
-assert.equal(
-  validateCareer({ ...goodCareer, tracker: [{ to: "jane@x.com", org: "S&L", ask: "extend", status: "SENT" }] }),
-  null,
-  "a well-formed tracker row must pass",
-);
-assert.equal(validateCareer({ ...goodCareer, tracker: [] }), null, "an empty tracker is legal");
-assert.match(validateCareer({ ...goodCareer, tracker: "x" }), /tracker must be an array/);
-assert.match(validateCareer({ ...goodCareer, tracker: [{ org: "S&L", ask: "x", status: "x" }] }), /tracker\[0\]\.to/);
-assert.match(
-  validateCareer({ ...goodCareer, tracker: [{ to: "jane", org: 5, ask: "x", status: "x" }] }),
-  /tracker\[0\]\.org/,
-);
-
-// ---------- feedback ----------
-const goodFeedback = {
-  date: "2026-08-08",
-  items: [
-    {
-      qid: "roundtable-hardest-call",
-      transcriptExcerpt: "The hardest call was cutting the second annulus sweep.",
-      grade: "B, the number is missing",
-      workshop: "Name the margin you bought, in percent.",
-      bestAnswerRef: "Interview-Prep/Best-Answers.md#roundtable-hardest-call",
-    },
-  ],
-};
-
-assert.equal(validateFeedback(goodFeedback), null, "good feedback payload must pass");
-assert.match(validateFeedback({ ...goodFeedback, date: "" }), /date/);
-assert.match(validateFeedback({ ...goodFeedback, items: "x" }), /items/);
-assert.match(validateFeedback({ date: "2026-08-08", items: [{ qid: "BAD QID" }] }), /qid/);
-// a transcript the grader could not grade is a real state, not a broken payload
-assert.equal(
-  validateFeedback({
-    ...goodFeedback,
-    ran: "2026-08-08T07:10:00",
-    items: [{ ...goodFeedback.items[0], grade: null, ran: "2026-08-08T07:10:00" }],
-  }),
-  null,
-  "grade null and a ran stamp must both pass",
-);
-assert.match(validateFeedback({ ...goodFeedback, ran: 5 }), /ran/);
-assert.match(
-  validateFeedback({ date: "2026-08-08", items: [{ ...goodFeedback.items[0], grade: {} }] }),
-  /grade/,
-);
-assert.match(
-  validateFeedback({ date: "2026-08-08", items: [{ ...goodFeedback.items[0], workshop: 3 }] }),
-  /workshop/,
-);
 
 // ---------- shopping ----------
 const goodShop = {

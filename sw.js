@@ -122,7 +122,14 @@
 // v45: prose.js (story body as paragraphs whatever its shape; 11/27 the paper
 //      showed one letter per line). news.js reads bodies through it.
 // v46: the Update tab's Morning report box and the "You asked, autofix did" card.
-const CACHE = "crystal-v46";
+// v47: the use audit cuts (2026-11-30). Listen, the news audio episode, Library,
+//      the reward strip and the interview recorder are gone; listen.js,
+//      episode.js, library.js, reward.js (and career.js) leave the tree and the
+//      precache, and Files becomes its own tab (index.html, app.js, files.js).
+//      Paired change: the tab bar, the router and files.js must land together.
+//      Deploy the Worker only AFTER crystal-assistant stops calling the cut
+//      routes (/career /reps /answer /feedback /listen /episode /library).
+const CACHE = "crystal-v47";
 
 const PRECACHE = [
   "./",
@@ -130,7 +137,6 @@ const PRECACHE = [
   "./app.css",
   "./core.js",
   "./sync.js",
-  "./reward.js",
   "./today.js",
   "./order.js",
   "./clock.js",
@@ -140,10 +146,7 @@ const PRECACHE = [
   "./update.js",
   "./money.js",
   "./shopping.js",
-  "./listen.js",
-  "./episode.js",
   "./files.js",
-  "./library.js",
   "./desk.js",
   "./app.js",
   "./manifest.webmanifest",

@@ -1,7 +1,7 @@
 // Self-check for order.js, the Today screen's priority order and anchors.
 // Run: node tools/test_order.mjs
 import assert from "node:assert/strict";
-import { nextList, anchorsFor, todaysNews, frontAge, sectionLabel, clock, inWords, CAP } from "../order.js";
+import { nextList, anchorsFor, frontAge, sectionLabel, clock, inWords, CAP } from "../order.js";
 
 const T = "2026-10-13"; // a Tuesday
 const iso = (n) => { const d = new Date(T + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -64,9 +64,6 @@ assert.equal(clock(new Date(2026, 9, 13, 0, 5)), "12:05 am");
 assert.equal(inWords(47 * 60000), "in 47 min");
 assert.equal(inWords(125 * 60000), "in 2 h 5 min");
 
-assert.equal(todaysNews([{ id: "news-2026-10-13", kind: "news", date: T }, { id: "news-2026-10-13-duet", kind: "news", date: T },
-  { id: "x", kind: "daily", date: T }], T).id, "news-2026-10-13-duet");
-assert.equal(todaysNews([{ id: "news-2026-10-12-duet", kind: "news", date: "2026-10-12" }], T), null);
 assert.equal(frontAge({}, at10), null);
 assert.equal(frontAge({ asof: "2026-10-13T09:00-04:00" }, at10), 3600000);
 assert.equal(sectionLabel("🔥 NOW: this week, Mon 10/12"), "now");

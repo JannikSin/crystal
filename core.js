@@ -105,13 +105,10 @@ export function pruneDated() {
 // the local tick state and the upload store all survive. Used when the key
 // changes, because a payload fetched with the old key is not this key's data.
 const PAYLOADS = ["brief.last", "brief.day.", "crystal.news.last", "crystal.markets.",
-  "crystal.career", "crystal.listen", "crystal.holdings", "crystal.quotes", "crystal.qh.",
+  "crystal.holdings", "crystal.quotes", "crystal.qh.",
   // the shop list. The CART (crystal.cart) is deliberately not here: it is the
   // user's own taps, not a payload fetched with a key.
-  "crystal.shopping",
-  // the library is the biggest payload of all and was missing here, so changing
-  // the key left the OLD key's whole vault on the phone and its ~1 MB unreclaimable
-  "crystal.library"];
+  "crystal.shopping"];
 
 export function clearPayloads() {
   try {
@@ -120,9 +117,6 @@ export function clearPayloads() {
       if (k && PAYLOADS.some((p) => k.indexOf(p) === 0)) lsDel(k);
     }
   } catch (e) {}
-  // The library now lives in IndexedDB (see idbSet above); it is a payload
-  // fetched with a key like the rest, so a key change must drop it too.
-  idbDel("crystal.library");
 }
 // One key, one name. The old brief.key fallback is gone with the /brief app.
 export function key() { return localStorage.getItem("crystal.key") || ""; }
@@ -308,13 +302,10 @@ export function isTab(name) {
 }
 
 // The page a Desk note was captured on, as display text: the hash route
-// ("news/<story>", "library"), "today" on the bare URL, and Listen's mode,
-// which lives in localStorage rather than the hash. David, 2026-10-18: "You
+// ("news/<story>", "money"), "today" on the bare URL. David, 2026-10-18: "You
 // should be able to tell which tab I'm on when I'm giving you a crystal note."
 export function here() {
-  const h = location.hash.replace(/^#\/?/, "") || "today";
-  if (h.split("/")[0] !== "listen") return h.slice(0, 80);
-  return (h + "/" + (lsGet("crystal.listenMode", "podcast") === "audio" ? "audio" : "podcasts")).slice(0, 80);
+  return (location.hash.replace(/^#\/?/, "") || "today").slice(0, 80);
 }
 
 // ---------- shared furniture ----------

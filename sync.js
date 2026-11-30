@@ -4,7 +4,7 @@
 //   1. brief.queue in localStorage: small JSON deltas (ticks, captures, news
 //      reads). Strict FIFO, one in flight, survives a cold start.
 //   2. the `uploads` IndexedDB store: media blobs (a scanned list, a spoken
-//      answer). Blobs NEVER touch localStorage, never get base64'd, and never
+//      Desk note). Blobs NEVER touch localStorage, never get base64'd, and never
 //      ride inside the JSON queue, so a 6MB recording can never wedge a tick.
 
 import { WORKER, key, lsGet, lsSet, nowIso, todayIso, el, CHECK_SVG } from "./core.js";
@@ -48,18 +48,6 @@ export function setTick(date, id, done, extra) {
   flush();
   // storage refused the write, so the box on screen is the only record of it
   if (!stored || !queued) syncStamp("not saved on this phone");
-}
-
-export function queueCapture(text) {
-  const date = todayIso();
-  const item = { type: "capture", date, text, at: nowIso() };
-  const q = lsGet("brief.queue", []);
-  q.push(item);
-  lsSet("brief.queue", q);
-  const caps = lsGet("brief.caps." + date, []);
-  caps.push({ text, at: item.at, sent: false });
-  lsSet("brief.caps." + date, caps);
-  flush();
 }
 
 // The Desk inbox rides the same FIFO pump. The Worker's /desk route never
@@ -217,7 +205,7 @@ function tx(mode, fn) {
   }));
 }
 
-// {kind:"scan"|"answer", date, qid?, durationMs?, blob, tries, dead?, createdAt}
+// {kind:"scan"|"deskaudio", date, secs?, route?, blob, tries, dead?, createdAt}
 export function uploadEnqueue(rec) {
   return tx("readwrite", (s) => s.add(Object.assign({ tries: 0, createdAt: nowIso() }, rec)))
     .then((id) => { flushUploads(); return id; });
@@ -230,22 +218,6 @@ export function uploadsAll() {
 const uploadPut = (rec) => tx("readwrite", (s) => s.put(rec));
 const uploadDel = (id) => tx("readwrite", (s) => s.delete(id));
 
-// "2 waiting, 1 not sent, too long" for the liveness line. A dead row keeps its
-// status so the reason is nameable instead of a silent count.
-const deadWhy = (r) =>
-  r.status === 413 ? "too long" : r.status === 415 ? "wrong format" : "the Worker refused it";
-
-export function uploadStats() {
-  return uploadsAll().then((all) => {
-    const dead = all.filter((r) => r.dead);
-    return {
-      pending: all.filter((r) => !r.dead).length,
-      dead: dead.length,
-      why: dead.length ? deadWhy(dead[0]) : "",
-    };
-  });
-}
-
 let pumping = false;
 let nextTry = 0;
 
@@ -254,18 +226,19 @@ export function flushUploads() {
   pumping = true;
   return uploadsAll().then(async (all) => {
     for (const rec of all) {
+      // an interview-rep recording queued before the recorder was cut
+      // (2026-11-30) has no route to go to any more
+      if (rec.kind !== "scan" && rec.kind !== "deskaudio") { await uploadDel(rec.id); continue; }
       if (rec.dead) continue;
       const path = rec.kind === "scan"
         ? "/scan?date=" + encodeURIComponent(rec.date)
-        : rec.kind === "deskaudio"
-          // secs is what the PHONE clocked. The drain compares it against the
-          // duration the transcriber measured, so "it cut out" stops being a
-          // feeling and becomes two numbers that either agree or do not.
-          // route is the tab the bubble was opened on, so the ticket says
-          // where the note came from
-          ? "/deskaudio?" + [rec.secs ? "secs=" + encodeURIComponent(rec.secs) : "",
-            rec.route ? "route=" + encodeURIComponent(rec.route) : ""].filter(Boolean).join("&")
-          : "/answer?date=" + encodeURIComponent(rec.date) + "&qid=" + encodeURIComponent(rec.qid || "");
+        // secs is what the PHONE clocked. The drain compares it against the
+        // duration the transcriber measured, so "it cut out" stops being a
+        // feeling and becomes two numbers that either agree or do not.
+        // route is the tab the bubble was opened on, so the ticket says
+        // where the note came from
+        : "/deskaudio?" + [rec.secs ? "secs=" + encodeURIComponent(rec.secs) : "",
+          rec.route ? "route=" + encodeURIComponent(rec.route) : ""].filter(Boolean).join("&");
       let r;
       try {
         r = await fetch(WORKER + path, {

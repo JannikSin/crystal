@@ -21,7 +21,6 @@ import {
   root, api, el, md, lsGet, lsSet, go, fmtDay, appFooter, emptyState, isTab, key, WORKER, todayIso,
 } from "./core.js";
 import { readSetOf, markRead, queueDesk, localTicks, isDone } from "./sync.js";
-import { episodeCard, playingShelf } from "./episode.js";
 import { bodyParas } from "./prose.js";
 
 let news = null;
@@ -253,7 +252,6 @@ function renderPaper(offlineNote, noEdition) {
     page.appendChild(el("div", { class: "banner" },
       "Degraded edition: the compile could not read the sources, so nothing here carries a score."));
   }
-  page.appendChild(episodeCard("news"));
   root.appendChild(page);
 
   if (noEdition || !news) {
@@ -352,8 +350,6 @@ function storyShell(posText) {
   bar.appendChild(back);
   if (posText) bar.appendChild(el("span", { class: "np-kicker" }, posText));
   root.appendChild(bar);
-  const onAir = playingShelf("news");
-  if (onAir) root.appendChild(onAir);
   const art = el("article", { class: "np-story" });
   root.appendChild(art);
   bindSwipe(art, (dir) => { if (dir < 0) go("#/news"); });

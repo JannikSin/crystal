@@ -1,4 +1,6 @@
-// files.js: the Files shelf at the top of LIBRARY.
+// files.js: the FILES tab. It was a shelf at the top of LIBRARY until the
+// Library tab was cut (use audit, 2026-11-30); push_file stays, so the shelf
+// became its own tab.
 //
 // David, 2026-10-10 (standby): ntfy attachments expire in hours and the Drive
 // folder was a detour. "Can Crystal not do it?" So a session that makes him a
@@ -9,7 +11,9 @@
 // the phone key and kept in IndexedDB. A file opened once opens again with no
 // signal. Cached copies of files that left the list (30 day TTL) are dropped.
 
-import { api, WORKER, key, el, md, lsGet, lsSet, idbGet, idbSet, idbDel } from "./core.js";
+import {
+  root, api, WORKER, key, el, md, lsGet, lsSet, idbGet, idbSet, idbDel, mastHead, appFooter, isTab,
+} from "./core.js";
 
 const LIST_KEY = "crystal.files.list";
 const SAVED_KEY = "crystal.files.saved"; // {"<id>": "<at>"}: which versions are in IndexedDB
@@ -19,7 +23,15 @@ let shelf = null;
 
 const size = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB");
 
-export function filesCard() {
+export function open() {
+  if (!isTab("files")) return;
+  root.innerHTML = "";
+  root.appendChild(mastHead("files", "Files", "PDFs and images made for you. Opened once, they open again offline."));
+  root.appendChild(filesCard());
+  root.appendChild(appFooter(() => refresh()));
+}
+
+function filesCard() {
   if (!shelf) {
     shelf = el("section", { class: "episode files" });
     shelf.appendChild(el("div", { class: "eyebrow" }, "files"));
@@ -52,8 +64,11 @@ function paint(items) {
   const list = shelf.querySelector(".elist");
   list.innerHTML = "";
   if (items === null) { list.appendChild(el("p", { class: "empty" }, "Checking for files…")); return; }
-  // An empty shelf is noise above the notes; say nothing until there is a file.
-  shelf.hidden = !items.length;
+  // its own tab now, so an empty shelf says so instead of hiding
+  if (!items.length) {
+    list.appendChild(el("p", { class: "empty" }, "No files yet. A session that makes you a PDF sends it here."));
+    return;
+  }
   const saved = lsGet(SAVED_KEY, {}) || {};
   items.forEach((m) => {
     const row = el("button", { type: "button", class: "erow" });
