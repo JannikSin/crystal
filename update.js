@@ -2,9 +2,9 @@
 //
 // David, 2026-11-25: "I want the answers thing to be more of a daily update ...
 // I set goals and then you can just work on the tasks ... I'll just review them."
-// One page that ends: today's point (his own words from last night), yesterday's
-// goal vs what he did, what moved, his questions answered, ideas with yes / no,
-// what only he can decide. Built each morning by crystal-assistant/daily_update.py.
+// One page: what moved, his questions answered, ideas with yes / no, what only
+// he can decide. (Today's point and yesterday's goal vs what he did were cut
+// 2026-11-30.) Built each morning by crystal-assistant/daily_update.py.
 //
 // Everything he writes here goes to the Desk queue (offline-safe), never to a new
 // route: "report: ..." is the morning report, "idea yes <id>" / "idea no <id>" is
@@ -18,8 +18,6 @@ const esc = (s) => md(String(s == null ? "" : s));
 const CSS = `
 .upd .card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:var(--shadow)}
 .upd h2{font-family:var(--serif);font-weight:600;font-size:1.06rem;margin:0 0 8px}
-.upd .point{font-family:var(--serif);font-size:1.25rem;line-height:1.35;margin:2px 0 4px}
-.upd .lab{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-top:8px}
 .upd .lede{font-family:var(--serif);font-size:1.08rem;line-height:1.4;margin:6px 2px 2px}
 .upd ul{list-style:none;padding:0;margin:0}
 .upd li{padding:8px 0;border-top:1px solid var(--hairline);line-height:1.4}
@@ -123,22 +121,13 @@ function render(d, note, empty) {
       page.appendChild(c);
     }
 
-    // today's point
-    const pt = el("section", { class: "card" });
-    pt.appendChild(el("div", { class: "lab" }, "Today's point"));
-    const mine = d.date === today ? d.point && d.point.today : "";
-    pt.appendChild(el("div", { class: "point" }, mine ? esc(mine) : "None written last night."));
-    if (d.point && d.point.yesterday) {
-      pt.appendChild(el("div", { class: "lab" }, "Yesterday's goal"));
-      pt.appendChild(el("div", {}, esc(d.point.yesterday)));
-      pt.appendChild(el("div", { class: "lab" }, "What you did"));
-      pt.appendChild(el("div", {}, d.point.did ? esc(d.point.did) : '<span class="dim">No look back written.</span>'));
-    }
+    // The "Today's point / Yesterday's goal / What you did" card was cut
+    // 2026-11-30 with the plan:/did: boxes that fed it. The Instagram line
+    // (from the iOS Shortcut log, not the point) stays on its own.
     if (d.ig && d.ig.reached) {
-      pt.appendChild(el("div", { class: "dim", style: "margin-top:8px" },
-        "Reached for Instagram " + d.ig.reached + (d.ig.reached === 1 ? " time" : " times") + " yesterday, went back to the point " + d.ig.back + "."));
+      page.appendChild(el("div", { class: "dim", style: "margin-top:8px" },
+        "Reached for Instagram " + d.ig.reached + (d.ig.reached === 1 ? " time" : " times") + " yesterday, turned back " + d.ig.back + "."));
     }
-    page.appendChild(pt);
     if (d.headline) page.appendChild(el("p", { class: "lede" }, esc(d.headline)));
     if (d.note) page.appendChild(el("div", { class: "dim" }, esc(d.note)));
 
