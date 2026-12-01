@@ -8,9 +8,10 @@
 //   GET  /update?date=  one day's edition (no stamp: browsing history is not a read)
 //   GET  /update/seen   {seen:[iso,...]} last 120 phone opens            (laptop)
 //
-// Plans, look backs and idea votes do NOT come through here: the page posts
-// them to /desk as "plan: ...", "did: ...", "idea yes <id>", so they ride the
-// existing offline-safe Desk queue and daily_update.py pull() files them.
+// Morning reports and idea votes do NOT come through here: the page posts them
+// to /desk as "report: ...", "idea yes <id>", so they ride the existing
+// offline-safe Desk queue and daily_update.py pull() files them. (The plan: and
+// did: boxes were cut from the page 2026-11-30.)
 //
 // Wired from index.js after the auth gate; helpers come from there so CORS and
 // body caps stay in one place.

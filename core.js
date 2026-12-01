@@ -105,7 +105,7 @@ export function pruneDated() {
 // the local tick state and the upload store all survive. Used when the key
 // changes, because a payload fetched with the old key is not this key's data.
 const PAYLOADS = ["brief.last", "brief.day.", "crystal.news.last", "crystal.markets.",
-  "crystal.career", "crystal.listen", "crystal.holdings", "crystal.quotes", "crystal.qh.",
+  "crystal.listen", "crystal.holdings", "crystal.quotes", "crystal.qh.",
   // the shop list. The CART (crystal.cart) is deliberately not here: it is the
   // user's own taps, not a payload fetched with a key.
   "crystal.shopping",

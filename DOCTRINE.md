@@ -24,8 +24,8 @@ Shape: Crystal `System/App-Doctrine.md`.
 ## Article 0. The job
 
 **Crystal is the phone surface for a life that is planned on a laptop: it is
-where the day, the news, the markets, the money, the career slip and the listen
-queue arrive, so David does not have to hold any of it in his head or hunt for it
+where the day, the Daily Update, the news, the markets, the money, the listen
+queue with the daily news episode, the library and the files made for him arrive, so David does not have to hold any of it in his head or hunt for it
 in Obsidian.**
 
 It is one of exactly **two function apps** in the portfolio; everything else is a
@@ -69,13 +69,14 @@ surface is built for that and nothing may require same-day fidelity.
    `x-brief-key` header and only that header; there is no `?key=` path.
    `BRIEF_KEY` is the laptop and reaches every route including deleting recorded
    audio. `PHONE_KEY` is this app: GET on payloads, POST on `/ticks`, `/capture`,
-   `/newsread`, `/scan`, `/answer`, nothing else. **Put the phone key in the app,
-   never the laptop key.**
-5. **Never show a number, a percent, a ring, a bar, or red on the earned-fun
+   `/newsread`, `/scan`, `/desk*`, `/clock`, nothing else. **Put the phone key
+   in the app, never the laptop key.**
+5. **Never show a number, a percent, a ring, a bar, or red on an earned-fun
    surface**, and never the words *streak, perfect, failed, reset, broken,
-   missed, earned, unlocked*. Council rule, baked into `reward.js`.
-6. **Never take back a granted evening.** Reveals latch: unticking a box does not
-   revoke it. The daily grant expires at 22:00 and never banks.
+   missed, earned, unlocked*. Council rule. (The reward strip and `reward.js`
+   were cut 2026-11-30; the rule stands for anything that brings one back.)
+6. **Never take back a granted evening.** Same standing: it binds any future
+   earned-fun surface.
 7. **Never break a cached history day.** Brief payloads carry `v: 2`; anything
    without it renders through the old card board, so days already on the phone
    keep working.
@@ -84,23 +85,21 @@ surface is built for that and nothing may require same-day fidelity.
 
 ## Article 3. Settled. Do not re-litigate
 
-- **Six tabs, one layout language each.** Today is a priority list (David,
-  2026-10-13: "Priority list, not slots"; only real anchors carry a clock), News
-  a ranked edition, Money a ledger with the market digest, Shop a list, Library
-  the vault, Listen a queue. Career left for Whiteboard on 2026-10-13. The v4 rebuild (2026-08-08) replaced one
-  1,350-line `app.js` with ES modules and no build step; do not reconsolidate.
-- **The earned-fun gate is the sleep FLOOR** (items with `floor: true`), never the
-  whole board. Countdowns render only when close: two weekly, four monthly.
-- **`reward.js` is a pure function.** No DOM, no storage, no clock beyond what is
-  handed in, so `tools/test_reward.mjs` runs it in node. The pipeline owns
-  everything dated before today; this owns exactly one thing, the same-evening
-  daily unlock. Keep it pure.
+- **Nine tabs, one layout language each.** Today is a priority list (David,
+  2026-10-13: "Priority list, not slots"; only real anchors carry a clock),
+  Update the morning page, Clock a switch log, News the paper, Money a ledger
+  with the market digest, Shop a list, Library the vault, Listen a queue (with
+  the daily news episode; he listens at the gym), Files a shelf. Career left for
+  Whiteboard on 2026-10-13; the reward strip, the interview recorder and the
+  Update tab's plan:/did: boxes were cut 2026-11-30 (use audit). The v4 rebuild
+  (2026-08-08) replaced one 1,350-line `app.js` with ES modules and no build
+  step; do not reconsolidate.
 - **Payload contracts are enforced on POST** in `worker/src/validate.js`, with a
   contract self-check in `tools/test_schemas.mjs`.
 - **Quotes are relayed, cached and stale-served:** Yahoo chart API with a Stooq
   CSV fallback, KV-cached, stale on provider failure. A missing quote degrades to
   an old one, never to a blank.
-- **Media and grades carry a 14-day TTL** so they expire on their own, and
+- **Media carries a 14-day TTL** so they expire on their own, and
   "Forget this phone" wipes the key, every cached payload, the upload store and
   the shell caches in one tap.
 - **No inline script;** the service worker registers from `app.js`, and the CSP
@@ -114,7 +113,7 @@ surface is built for that and nothing may require same-day fidelity.
 2. **Which of the two pipes does this write use, and can it block the other?**
 3. **Does it still render a payload cached three days ago?**
 4. **Does it work having not been opened since Tuesday?**
-5. **`node tools/test_schemas.mjs` and `node tools/test_reward.mjs` green**, then
+5. **`node tools/test_schemas.mjs` and the other `tools/test_*.mjs` green**, then
    open it on the phone and press the thing.
 6. **Bump the cache name in `sw.js`** and add any new file to the precache list.
 
@@ -127,7 +126,6 @@ surface is built for that and nothing may require same-day fidelity.
 | A media blob wedging a tick | one queue for everything | two pipes, separate pumps |
 | A key with too much reach on a lost phone | one key for laptop and phone | the `BRIEF_KEY` / `PHONE_KEY` split |
 | A quantified habit surface reading as judgement | the council's own finding | no numbers, no percentages, banned vocabulary |
-| A revoked reward | unticking took an evening back | reveals latch |
 | A schema change breaking cached days | a new payload shape | `v: 2` with a fallback renderer |
 | Media accumulating on a server | scans and recordings | 14-day TTL plus a one-tap purge |
 

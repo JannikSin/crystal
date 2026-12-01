@@ -1,7 +1,7 @@
 {
   "name": "Crystal",
   "short_name": "Crystal",
-  "description": "Phone command center: today, news, markets, money, career, listen.",
+  "description": "Phone command center: today, update, news, money, shop, library, listen, files.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

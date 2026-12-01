@@ -1,4 +1,5 @@
-// files.js: the Files shelf at the top of LIBRARY.
+// files.js: the FILES tab, and the same shelf at the top of LIBRARY, where it
+// lived alone until 2026-11-30 (use audit: Files got its own tab).
 //
 // David, 2026-10-10 (standby): ntfy attachments expire in hours and the Drive
 // folder was a detour. "Can Crystal not do it?" So a session that makes him a
@@ -9,17 +10,31 @@
 // the phone key and kept in IndexedDB. A file opened once opens again with no
 // signal. Cached copies of files that left the list (30 day TTL) are dropped.
 
-import { api, WORKER, key, el, md, lsGet, lsSet, idbGet, idbSet, idbDel } from "./core.js";
+import {
+  root, api, WORKER, key, el, md, lsGet, lsSet, idbGet, idbSet, idbDel, mastHead, appFooter, isTab,
+} from "./core.js";
 
 const LIST_KEY = "crystal.files.list";
 const SAVED_KEY = "crystal.files.saved"; // {"<id>": "<at>"}: which versions are in IndexedDB
 const blobKey = (id) => "crystal.file." + id;
 
 let shelf = null;
+let asTab = false;
 
 const size = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB");
 
-export function filesCard() {
+export function open() {
+  if (!isTab("files")) return;
+  root.innerHTML = "";
+  root.appendChild(mastHead("files", "Files", "PDFs and images made for you. Opened once, they open again offline."));
+  root.appendChild(filesCard(true));
+  root.appendChild(appFooter(() => refresh()));
+}
+
+// The same shelf element serves both places (only one tab is on screen at a
+// time); `tab` says which one is asking, for the empty state.
+export function filesCard(tab) {
+  asTab = !!tab;
   if (!shelf) {
     shelf = el("section", { class: "episode files" });
     shelf.appendChild(el("div", { class: "eyebrow" }, "files"));
@@ -51,9 +66,15 @@ function refresh() {
 function paint(items) {
   const list = shelf.querySelector(".elist");
   list.innerHTML = "";
+  shelf.hidden = false;
   if (items === null) { list.appendChild(el("p", { class: "empty" }, "Checking for files…")); return; }
-  // An empty shelf is noise above the notes; say nothing until there is a file.
-  shelf.hidden = !items.length;
+  if (!items.length) {
+    // On the Files tab an empty shelf says so. Above the Library notes it is
+    // noise, so there it says nothing until there is a file (as on main).
+    if (!asTab) { shelf.hidden = true; return; }
+    list.appendChild(el("p", { class: "empty" }, "No files yet. A session that makes you a PDF sends it here."));
+    return;
+  }
   const saved = lsGet(SAVED_KEY, {}) || {};
   items.forEach((m) => {
     const row = el("button", { type: "button", class: "erow" });

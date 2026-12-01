@@ -2,13 +2,14 @@
 //
 // David, 2026-11-25: "I want the answers thing to be more of a daily update ...
 // I set goals and then you can just work on the tasks ... I'll just review them."
-// One page that ends: today's point (his own words from last night), yesterday's
-// goal vs what he did, what moved, his questions answered, ideas with yes / no,
-// what only he can decide. Built each morning by crystal-assistant/daily_update.py.
+// One page: what moved, his questions answered, ideas with yes / no, what only
+// he can decide. (Today's point and yesterday's goal vs what he did were cut
+// 2026-11-30.) Built each morning by crystal-assistant/daily_update.py.
 //
 // Everything he writes here goes to the Desk queue (offline-safe), never to a new
-// route: "plan: ..." is tomorrow's point, "did: ..." is tonight's look back,
-// "idea yes <id>" / "idea no <id>" is a vote. daily_update.py pull() files them.
+// route: "report: ..." is the morning report, "idea yes <id>" / "idea no <id>" is
+// a vote. daily_update.py pull() files them. The plan: and did: boxes were cut
+// 2026-11-30 (the assistant no longer captures them).
 
 import { root, el, md, lsGet, lsSet, loadCached, appFooter, emptyState, isTab, todayIso, fmtDay } from "./core.js";
 import { queueDesk } from "./sync.js";
@@ -17,8 +18,6 @@ const esc = (s) => md(String(s == null ? "" : s));
 const CSS = `
 .upd .card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:var(--shadow)}
 .upd h2{font-family:var(--serif);font-weight:600;font-size:1.06rem;margin:0 0 8px}
-.upd .point{font-family:var(--serif);font-size:1.25rem;line-height:1.35;margin:2px 0 4px}
-.upd .lab{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-top:8px}
 .upd .lede{font-family:var(--serif);font-size:1.08rem;line-height:1.4;margin:6px 2px 2px}
 .upd ul{list-style:none;padding:0;margin:0}
 .upd li{padding:8px 0;border-top:1px solid var(--hairline);line-height:1.4}
@@ -89,12 +88,9 @@ function render(d, note, empty) {
   if (note) page.appendChild(el("div", { class: "dim" }, esc(note)));
 
   const today = todayIso();
-  const evening = new Date().getHours() >= 15;
-  const tomorrowKey = "upd.plan." + today;   // tonight's plan for tomorrow
-  const didKey = "upd.did." + today;
 
   if (!d || empty) {
-    page.appendChild(emptyState("🌅", "No update yet", "The first one builds tomorrow morning. Tonight, write tomorrow's point below."));
+    page.appendChild(emptyState("🌅", "No update yet", "The first one builds tomorrow morning."));
   } else {
     // David 11/26: "having things on crystal to do instead of instagram". First on the
     // page, because a free moment is when he opens it. Done greys a row here and tells
@@ -125,22 +121,13 @@ function render(d, note, empty) {
       page.appendChild(c);
     }
 
-    // today's point
-    const pt = el("section", { class: "card" });
-    pt.appendChild(el("div", { class: "lab" }, "Today's point"));
-    const mine = d.date === today ? d.point && d.point.today : "";
-    pt.appendChild(el("div", { class: "point" }, mine ? esc(mine) : "None written last night."));
-    if (d.point && d.point.yesterday) {
-      pt.appendChild(el("div", { class: "lab" }, "Yesterday's goal"));
-      pt.appendChild(el("div", {}, esc(d.point.yesterday)));
-      pt.appendChild(el("div", { class: "lab" }, "What you did"));
-      pt.appendChild(el("div", {}, d.point.did ? esc(d.point.did) : '<span class="dim">No look back written.</span>'));
-    }
+    // The "Today's point / Yesterday's goal / What you did" card was cut
+    // 2026-11-30 with the plan:/did: boxes that fed it. The Instagram line
+    // (from the iOS Shortcut log, not the point) stays on its own.
     if (d.ig && d.ig.reached) {
-      pt.appendChild(el("div", { class: "dim", style: "margin-top:8px" },
-        "Reached for Instagram " + d.ig.reached + (d.ig.reached === 1 ? " time" : " times") + " yesterday, went back to the point " + d.ig.back + "."));
+      page.appendChild(el("div", { class: "dim", style: "margin-top:8px" },
+        "Reached for Instagram " + d.ig.reached + (d.ig.reached === 1 ? " time" : " times") + " yesterday, turned back " + d.ig.back + "."));
     }
-    page.appendChild(pt);
     if (d.headline) page.appendChild(el("p", { class: "lede" }, esc(d.headline)));
     if (d.note) page.appendChild(el("div", { class: "dim" }, esc(d.note)));
 
@@ -244,13 +231,9 @@ function render(d, note, empty) {
       "report:", "upd.report." + today));
   }
 
-  // the night-before loop: always at the foot, the main event after 3 pm
-  if (evening) {
-    page.appendChild(writeBox("How did today go?", "What you did against today's point, and one line on why.", "did:", didKey));
-    page.appendChild(writeBox("Tomorrow's point", "One goal for tomorrow and the very first step. Then dead spot: when tomorrow's free stretch is and what fills it. Under 3 minutes.", "plan:", tomorrowKey));
-  } else {
-    page.appendChild(writeBox("Change today's point", "Only if last night's no longer fits.", "plan:", "upd.replan." + today));
-  }
+  // The night-before boxes ("How did today go?", "Tomorrow's point", "Change
+  // today's point") were cut 2026-11-30: they posted plan: and did: notes that
+  // the assistant no longer captures.
 
   const o = d && d.opens;
   page.appendChild(el("p", { class: "end" }, "That is the update." + (o && o.of ? " Opened " + o.opened + " of the last " + o.of + " mornings." : "")));

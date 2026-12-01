@@ -14,10 +14,8 @@ import {
   appFooter, renderDays, pruneDated, WORKER, key, isTab, go,
 } from "./core.js";
 import {
-  localTicks, isDone, setTick, tickControl, flush,
-  uploadEnqueue, uploadStats,
+  localTicks, isDone, setTick, tickControl, flush, uploadEnqueue,
 } from "./sync.js";
-import { computeReward } from "./reward.js";
 import { boardSection } from "./desk.js";
 import { nextList, anchorsFor, todaysNews, frontAge, clock, inWords, STALE_MS } from "./order.js";
 
@@ -29,8 +27,6 @@ const PEN_SECTION = "Your list";
 let brief = null;
 let viewDate = "";       // "" = latest; else a YYYY-MM-DD picked in the switcher
 let doneMap = {};
-let swapIdx = 0;         // ephemeral: a swap is a render choice, never persisted
-let rewardBox = null;
 
 export function open() { loadToday(false); }
 
@@ -81,16 +77,10 @@ function pickDay(date, force) {
     });
 }
 
-// Grades no longer render on this board at all: grading is interview prep, so
-// the graded cards live in Whiteboard, Companies, under older recorded reps
-// (they lived on Crystal's Career tab from 2026-08-16 until it moved, 2026-10-13).
-// The recorder below only records and says where the grade will land.
-
 // ---------- render ----------
 function render(offlineNote, emptyDayNote) {
   if (!isTab("today")) return;
   root.innerHTML = "";
-  rewardBox = null;
   const isToday = !viewDate && !!brief && brief.date === todayIso();
   // RL3: the latest brief can be yesterday's if the morning build has not run.
   // It still renders, but its ticks belong to today, never backdated onto it.
@@ -153,23 +143,6 @@ function render(offlineNote, emptyDayNote) {
   doneMap = {};
   flatItems(brief.timeline).forEach((it) => { doneMap[it.id] = isDone(it, local, brief.built); });
 
-  // A granted fun day is the whole point of the ledger. Nothing is owed, so
-  // nothing is drawn: no timeline, no cards, no reward strip nagging about it.
-  if (isToday && brief.reward && brief.reward.funDay === todayIso()) {
-    root.appendChild(el("p", { class: "empty" }, "Today is yours. Nothing renders."));
-    root.appendChild(boardSection());
-    root.appendChild(appFooter(() => pickDay(viewDate, true)));
-    flush();
-    return;
-  }
-
-  // M5: the reward layer only ever speaks about today
-  if (isToday) {
-    rewardBox = el("section", { class: "reward" });
-    root.appendChild(rewardBox);
-    paintReward();
-  }
-
   // ---- the front page, above everything else ----
   // Only on today. An earlier day's front page would be a dashboard of what is
   // true NOW pretending to belong to a past date, which is the exact confusion
@@ -213,9 +186,8 @@ function render(offlineNote, emptyDayNote) {
 // Markets merged into the Money tab, and Shop's route is #/shopping. Kept here
 // rather than in the payload because a route is the app's business, not the
 // laptop's: a renamed tab must not require a laptop push to fix the links.
-const WHITEBOARD = "https://whiteboard.janniksin.workers.dev/";
+// Career was cut (2026-11-30); a payload row for it is skipped by tabStrip.
 const TAB_ROUTE = {
-  career: WHITEBOARD,
   news: "news", markets: "money", money: "money",
   listen: "listen", shop: "shopping", library: "library",
 };
@@ -452,8 +424,7 @@ function nextSection(fp, date, acts, placed) {
 
 // ---- the daily floor and the rest of today ----
 // The floor is whatever the payload marks floor:true (lights out, wake, write
-// tomorrow's list), never a hand list: the reward reveal is gated on exactly
-// these (reward.js), so a missing one would kill it (tribunal Engineer).
+// tomorrow's list), never a hand list.
 function floorSection(date, placed) {
   const items = (brief.timeline || []).filter((it) => it.floor === true && !placed.has(it.id));
   const wrap = el("div", { class: "tl" });
@@ -548,8 +519,7 @@ function tabStrip(tabs) {
     const btn = el("button", { type: "button", class: "tablink" });
     btn.appendChild(el("span", { class: "tabname" }, String(t.label || t.tab)));
     btn.appendChild(el("span", { class: "tabtop" }, md(String(t.line || ""))));
-    // an absolute URL is another app (career lives in Whiteboard since 10/13)
-    btn.addEventListener("click", () => (route.startsWith("https://") ? window.open(route, "_blank", "noopener") : go("#/" + route)));
+    btn.addEventListener("click", () => go("#/" + route));
     li.appendChild(btn);
     ul.appendChild(li);
   });
@@ -585,43 +555,11 @@ function paintMeter() {
   }
 }
 
-// ---------- the reward strip ----------
-function latchKey() { return "crystal.reveal." + (brief ? brief.date : todayIso()); }
-
-// The pick is computed on a repaint, so a phone left open at 9:40 pm kept
-// "until 22:00" on screen past the hour (DOCTRINE 2.6). One timer repaints at
-// 22:00; the visibilitychange handler covers a phone that slept through it.
-let rewardTimer = null;
-
-function paintReward() {
-  clearTimeout(rewardTimer);
-  rewardTimer = null;
-  if (!rewardBox || !brief) return;
-  const at = new Date();
-  if (at.getHours() < 22) {
-    const ten = new Date(at);
-    ten.setHours(22, 0, 0, 0);
-    rewardTimer = setTimeout(paintReward, ten - at + 1000);
-  }
-  const latch = lsGet(latchKey(), { daily: false, full: false });
-  const r = computeReward(brief, doneMap, latch, swapIdx, new Date());
-  if (r.latch.daily !== latch.daily || r.latch.full !== latch.full) lsSet(latchKey(), r.latch);
-  rewardBox.innerHTML = "";
-  r.lines.forEach((l) => rewardBox.appendChild(el("div", { class: "line" + (l.dim ? " dim" : "") }, md(l.text))));
-  if (r.pick) {
-    const b = el("button", { type: "button", class: "pick", "data-swap": r.pick.swappable ? "1" : "0" },
-      md(r.pick.text));
-    if (r.pick.swappable) b.addEventListener("click", () => { swapIdx++; paintReward(); });
-    rewardBox.appendChild(b);
-  }
-  rewardBox.hidden = !r.lines.length && !r.pick;
-}
-
 // ---------- the timeline ----------
 // A group (kind "group") is one row holding child ticks, possibly nested one
 // level deeper (Morning routine > Supplements). The leaves are what the day
-// owes: the meter, the reward engine and the done map all count leaves, never
-// the group rows themselves.
+// owes: the meter and the done map count leaves, never the group rows
+// themselves.
 export function flatItems(items) {
   const out = [];
   (items || []).forEach((it) => {
@@ -641,7 +579,7 @@ function tierClass(it) {
 const isScanItem = (it) => it.kind === "scan" || (it.floor === true && it.t === "night");
 
 // `flat` ({reason}) draws the same row as an item of the Next list: same tick,
-// same doneMap, so the meter and the reward still count it, in the list's look.
+// same doneMap, so the meter still counts it, in the list's look.
 function row(date, it, flat) {
   const r = flat
     ? el("li", { class: "due tickrow" + (doneMap[it.id] ? " done" : ""), style: "flex-wrap:wrap" })
@@ -658,7 +596,6 @@ function row(date, it, flat) {
     doneMap[it.id] = on;
     r.classList.toggle("done", on);
     paintMeter();
-    paintReward();
   });
   // RL16: reading an old day is fine, claiming an evening on it is not. The
   // fun ledger only moves forward.
@@ -668,7 +605,7 @@ function row(date, it, flat) {
   }
   r.appendChild(ctl);
 
-  const hasDetail = !!it.detail || it.kind === "answer" || isScanItem(it);
+  const hasDetail = !!it.detail || isScanItem(it);
   // the glyph is ours, not the payload's, so it is concatenated OUTSIDE md()
   const pen = it.section === PEN_SECTION ? '<span class="pen">✎ </span>' : "";
   const lab = el("button", { type: "button", class: "tl-lab", "data-more": hasDetail ? "1" : "0" },
@@ -685,15 +622,11 @@ function row(date, it, flat) {
   const det = el("div", { class: "tl-detail" });
   det.hidden = true;
   det.style.flex = "1 0 100%";
-  // wrapped, not appended loose: the interview recorder hides this block when
-  // he advances past the first question, so question 2 does not render under
-  // question 1 and its best-take line.
   if (it.detail) {
     const dm = el("div", { class: "tl-dm" });
     blockMd(dm, it.detail);
     det.appendChild(dm);
   }
-  if (it.kind === "answer") recorder(det, it);
   if (isScanItem(it)) scanControl(det);
   r.appendChild(det);
   lab.addEventListener("click", () => {
@@ -754,7 +687,6 @@ function groupRow(date, it, nested) {
       paintKids();
       paintCount();
       paintMeter();
-      paintReward();
     });
     tick.appendChild(box);
     tick.appendChild(el("span", { class: "box" },
@@ -774,229 +706,6 @@ function groupRow(date, it, nested) {
   paintKids();
   paintCount();
   return r;
-}
-
-// ---------- the recorder ----------
-// start/stop only. No pause: WebKit's paused MediaRecorder records silence.
-// Same arithmetic as the Desk bubble's cap in app.js, and for the same reason:
-// the Worker's /answer cap went 6 MB -> 20 MB on 2026-09-02, so a spoken answer
-// is no longer cut off at five minutes. 14 MB of budget at 64 kbps is about
-// 30 minutes, with headroom left under the Worker cap for container overhead.
-// The bitrate is SET on the recorder (REC_BPS), not assumed: left at the
-// browser default the old 5.5 MB byte check threw away any take over about
-// five minutes after he had finished speaking (audit 2026-11-06, item 2).
-const REC_BPS = 64000;
-const MAX_REC_MS = Math.floor((14 * 1024 * 1024) / (REC_BPS / 8)) * 1000;
-// last guard before the Worker's 20 MB 413, so an oversize take is refused
-// here, where it can be redone, instead of dying in the upload queue
-const MAX_REC_BYTES = 18 * 1024 * 1024;
-function pickMime() {
-  const want = ["audio/mp4", "audio/webm"];
-  if (!window.MediaRecorder) return null;
-  for (const m of want) {
-    try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
-  }
-  return "";
-}
-
-// Recorded on THIS device, keyed by qid. The grader is hours behind the phone
-// (it runs on the laptop, once a day), so the archive cannot be what stops a
-// question being handed back after he just answered it. This can, instantly,
-// offline. {qid: dateIso}.
-const ANSWERED_KEY = "crystal.answeredQids";
-const answeredMap = () => { try { return lsGet(ANSWERED_KEY, {}) || {}; } catch (e) { return {}; } };
-function markAnswered(qid, date) {
-  try {
-    const m = answeredMap();
-    m[qid] = date || todayIso();
-    lsSet(ANSWERED_KEY, m);
-  } catch (e) {}
-}
-
-// A sitting, not a question (David, 2026-09-07): "maybe I have time for three
-// and I want to keep going, maybe I don't have time for any." The whole queue
-// rides on the card, so NEXT QUESTION costs no network and works on the train
-// with no signal. Pure, and exported, so the filtering rules are testable:
-// getting this wrong hands him a question he just answered.
-export function repQueue(it, answered) {
-  const done = answered || {};
-  const raw = (it && Array.isArray(it.queue) && it.queue.length)
-    ? it.queue
-    : ((it && it.qid) ? [{ qid: it.qid, q: "" }] : []);
-  const seen = new Set();
-  return raw.filter((x) => {
-    if (!x || !x.qid || done[x.qid] || seen.has(x.qid)) return false;
-    seen.add(x.qid);
-    return true;
-  }).map((x) => ({ qid: x.qid, q: x.q || "" }));
-}
-
-function recorder(det, it) {
-  const queue = repQueue(it, answeredMap());
-  let idx = 0;
-  const curQid = () => ((queue[idx] || {}).qid || "");
-
-  const dm = det.querySelector(".tl-dm");
-  const qLine = el("p", { class: "qnext" }, "");
-  qLine.hidden = true;
-  det.appendChild(qLine);
-
-  const box = el("div", { class: "rec" });
-  const btn = el("button", { type: "button", "data-on": "0" }, "Record");
-  const timer = el("span", { class: "t" }, "0:00");
-  const nextBtn = el("button", { type: "button", class: "nextq" }, "Next question");
-  const note = el("div", { class: "note" }, "Start, speak, stop. Leave the app in front and it keeps recording.");
-  box.appendChild(btn);
-  box.appendChild(timer);
-  box.appendChild(nextBtn);
-  box.appendChild(note);
-  det.appendChild(box);
-
-  const live = el("div", { class: "live" }, "");
-  det.appendChild(live);
-  paintLive(live);
-
-  det.appendChild(el("p", { class: "hint" }, "Grades land in Whiteboard, under Companies."));
-
-  // The first question is already rendered by the card's own markdown, with
-  // its best-take line. From the second on, the recorder owns the question.
-  function paintQ() {
-    const left = queue.length - idx - 1;
-    nextBtn.hidden = left <= 0;
-    nextBtn.textContent = left > 0 ? "Next question (" + left + " left)" : "Next question";
-    if (dm) dm.hidden = idx > 0;
-    qLine.hidden = idx === 0;
-    if (idx > 0) qLine.textContent = (queue[idx] || {}).q || "";
-  }
-  paintQ();
-
-  const mime = pickMime();
-  if (!queue.length) {
-    btn.disabled = true;
-    nextBtn.hidden = true;
-    note.textContent = "Every question on today's card is recorded. Grades land in Whiteboard.";
-    return;
-  }
-  if (mime === null) { btn.disabled = true; note.textContent = "This browser cannot record audio. Speak it out loud anyway."; return; }
-
-  nextBtn.addEventListener("click", () => {
-    // never swap the question out from under a take in progress
-    if (rec && rec.state === "recording") { note.textContent = "Stop the recording first."; return; }
-    if (idx >= queue.length - 1) return;
-    idx += 1;
-    timer.textContent = "0:00";
-    note.textContent = "Start, speak, stop. Leave the app in front and it keeps recording.";
-    paintQ();
-  });
-
-  let rec = null, chunks = [], t0 = 0, tick = 0, cap = 0;
-  // leaving the app kills the recorder on iOS anyway; stopping it deliberately
-  // keeps what was recorded instead of losing the take
-  const bail = () => {
-    if (document.visibilityState !== "visible" && rec && rec.state === "recording") rec.stop();
-  };
-  btn.addEventListener("click", async () => {
-    if (rec && rec.state === "recording") { rec.stop(); return; }
-    // pinned when the take STARTS, so the upload can never be misfiled against
-    // a question he advanced to while it was running
-    const qid = curQid();
-    if (!qid) { note.textContent = "No question id on this item, so nothing to file a recording against."; return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      rec = new MediaRecorder(stream, mime
-        ? { mimeType: mime, audioBitsPerSecond: REC_BPS }
-        : { audioBitsPerSecond: REC_BPS });
-      chunks = [];
-      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-      rec.onstop = async () => {
-        clearInterval(tick);
-        clearTimeout(cap);
-        document.removeEventListener("visibilitychange", bail);
-        dropWakeForRec();
-        stream.getTracks().forEach((t) => t.stop());
-        btn.textContent = "Record";
-        btn.setAttribute("data-on", "0");
-        const durationMs = Date.now() - t0;
-        const blob = new Blob(chunks, { type: (chunks[0] && chunks[0].type) || mime || "audio/mp4" });
-        // refused here, where it can be redone, instead of dying as a 413 later
-        if (blob.size > MAX_REC_BYTES) {
-          note.textContent = "That is too big to send. Redo it shorter.";
-          return;
-        }
-        const level = await rmsOf(blob);
-        // the note only promises a save once the store has actually taken it
-        try {
-          await uploadEnqueue({ kind: "answer", date: brief.date, qid, durationMs, blob });
-        } catch (e) {
-          note.textContent = "This phone would not store that recording. Say it again.";
-          return;
-        }
-        lsSet("crystal.recorded", (lsGet("crystal.recorded", 0) || 0) + 1);
-        // a silent take is not an answer, so it does not retire the question
-        const silent = level !== null && level < 0.01;
-        if (!silent) markAnswered(qid, brief.date);
-        const left = queue.length - idx - 1;
-        note.textContent = silent
-          ? "Saved, but the audio looks silent. Check the mic and do it again."
-          : (left > 0
-            ? "Saved. Tap NEXT QUESTION to keep going, " + left + " more on the card."
-            : "Saved. Grades run with the 7:30 morning build and land in Whiteboard.");
-        paintLive(live);
-      };
-      // NO TIMESLICE, same as the bubble since 2026-08-22 (see app.js). On iOS
-      // Safari a timesliced audio/mp4 recording comes back as fragments that
-      // decoders read only partway, which cut graded answers short. With no
-      // slice, ondataavailable fires once at stop with one well formed file.
-      // The slices never protected anything: they lived in memory, so a killed
-      // tab lost them anyway, and bail() still stops cleanly on leaving.
-      rec.start();
-      t0 = Date.now();
-      cap = setTimeout(() => { if (rec && rec.state === "recording") rec.stop(); }, MAX_REC_MS);
-      document.addEventListener("visibilitychange", bail);
-      holdWakeForRec();
-      btn.textContent = "Stop";
-      btn.setAttribute("data-on", "1");
-      note.textContent = "Recording. Leave the app and it stops and keeps what it has. Thirty minutes max.";
-      tick = setInterval(() => {
-        const s = Math.floor((Date.now() - t0) / 1000);
-        timer.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-      }, 500);
-    } catch (e) {
-      note.textContent = "The mic was refused. Allow microphone access for this app and try again.";
-    }
-  });
-}
-
-// RMS on the decoded buffer: a full-length recording of nothing still passes a
-// word-count gate, so it gets caught here on the phone instead.
-async function rmsOf(blob) {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    const ctx = new AC();
-    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
-    const ch = buf.getChannelData(0);
-    const step = Math.max(1, Math.floor(ch.length / 48000));
-    let sum = 0, n = 0;
-    for (let i = 0; i < ch.length; i += step) { sum += ch[i] * ch[i]; n++; }
-    if (ctx.close) ctx.close();
-    return Math.sqrt(sum / (n || 1));
-  } catch (e) {
-    return null; // undecodable is not evidence of silence; say nothing
-  }
-}
-
-// the pipeline is never allowed to be silently absent
-function paintLive(live) {
-  const rec = lsGet("crystal.recorded", 0) || 0;
-  uploadStats().then((s) => {
-    const bits = [rec + " recorded"];
-    if (s.pending) bits.push(s.pending + " waiting to send");
-    // a dead upload names its reason: a silent count teaches nothing
-    if (s.dead) bits.push(s.dead + " not sent" + (s.why ? ", " + s.why : ""));
-    bits.push("grades in Whiteboard");
-    live.textContent = bits.join(", ") + ".";
-  });
 }
 
 // ---------- the scan ----------
@@ -1154,8 +863,7 @@ async function acquireWake(retried) {
 // RL15: the screen going dark is the commonest way a recording dies. Held for
 // the length of the take, and only released if the recorder is what took it.
 //
-// EXPORTED 2026-08-22. This was written for the interview recorder on this
-// screen and the DESK BUBBLE never got it, which is the recorder David
+// EXPORTED 2026-08-22 for the DESK BUBBLE (app.js), the recorder David
 // actually uses, on every tab. He reported the symptom twice as "a timeout
 // thing, it goes for like 30 seconds and it stops", and then named the cause
 // himself: "add the whole Netflix like thing so that the screen won't go dark.
@@ -1188,8 +896,6 @@ document.addEventListener("visibilitychange", () => {
   // RL9: the phone was in a pocket over midnight. The board on screen is
   // yesterday's, so go get today's before he ticks anything against it.
   if (isTab("today") && !viewDate && brief && brief.date !== todayIso()) loadToday(true);
-  // back after 22:00 with the same day's board: the evening grant has expired
-  else paintReward();
 });
 
 // ---------- scoreboard, cards, capture ----------

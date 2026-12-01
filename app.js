@@ -1,4 +1,4 @@
-// app.js: the router and the boot. Eight tabs, one table, no framework.
+// app.js: the router and the boot. Nine tabs, one table, no framework.
 // Each tab module owns its own fetching, caching and rendering; this file only
 // decides which one gets the screen.
 
@@ -9,6 +9,7 @@ import * as news from "./news.js";
 import * as money from "./money.js";
 import * as listen from "./listen.js";
 import * as library from "./library.js";
+import * as files from "./files.js";
 import * as shopping from "./shopping.js";
 import * as clock from "./clock.js";
 import * as update from "./update.js";
@@ -17,15 +18,22 @@ import * as update from "./update.js";
 // side on every tab, and the board renders at the foot of Today. An old
 // #/desk hash falls through the unknown-tab guard onto Today. The Markets
 // tab followed the same day: its digest lives at the foot of Money now.
-// Career moved out to Whiteboard on 2026-10-13 (curvature): David never opened
-// the tab and used the interview drill daily. career.js stays in the tree but
-// left the precache with sw v35.
 // The Day clock (staircase, David 2026-11-09): its tab, plus the "now doing"
 // pill mounted below so the running block is visible on every tab.
-const ROUTES = { today, update, clock, news, money, shopping, listen, library };
-// the Career tab's cached payloads (recruiter names, application statuses) have
-// no reader any more; drop them from this phone
-try { localStorage.removeItem("crystal.career"); localStorage.removeItem("crystal.reps"); } catch (e) {}
+// The use audit cuts (2026-11-30, sw v48): Career, the interview recorder and
+// the reward strip are gone. Listen, the news audio episode and Library stay
+// (David, 2026-11-30 5:05 pm: he listens at the gym). Files also gets its own
+// tab; its shelf still sits at the top of Library. Old #/career links land on
+// Today.
+const ROUTES = { today, update, clock, news, money, shopping, listen, library, files };
+// the cut features' cached payloads have no reader any more; drop them from this phone
+try {
+  ["crystal.career", "crystal.reps", "crystal.answeredQids", "crystal.recorded"].forEach((k) => localStorage.removeItem(k));
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && k.indexOf("crystal.reveal.") === 0) localStorage.removeItem(k);
+  }
+} catch (e) {}
 
 function route() {
   if (!key()) { keyScreen(""); return; }
