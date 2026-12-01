@@ -4,16 +4,17 @@
 disagree, and holds what is true regardless of the code: the job, the prohibitions, the
 settled decisions and their reasons, the armed failure modes, and the kill conditions.
 
-A small installable web app (PWA): a personal command center in nine tabs on a
+A small installable web app (PWA): a personal command center in eight tabs on a
 phone. Today (a priority list: the day's fixed anchors, then one ordered list
 of what to do next, with checkboxes, and a line to the day's news episode),
-Update (the Daily Update page), Clock, News (the paper, with the news episode
+Update (the Daily Update page), News (the paper, with the news episode
 shelf), Money (a portfolio and account ledger, with the market digest), Shop,
 Library (the vault, with the Files shelf on top), Listen (the daily news
 episode, a podcast and audiobook queue) and Files (PDFs and images pushed by
 `push_file.py`). Career, the interview recorder and the reward strip were cut
 on 2026-11-30 (use audit, Crystal `System/Use-Audit`), along with the Update
-tab's plan: and did: boxes.
+tab's plan: and did: boxes. The Day clock (its tab, the now-doing pill and the
+Worker's `/clock` and `/clockconfig`) was retired the same day.
 
 This repo is only the app shell: HTML, CSS, JS, icons. It contains no content
 and no personal data. At runtime the app fetches everything as JSON from a
@@ -36,11 +37,6 @@ gave each tab its own layout language:
   its own upload pump.
 - `today.js` `update.js` `news.js` `money.js` `shopping.js` `library.js` `listen.js` `files.js`: one tab each.
 - `episode.js`: the news audio episode player, shared by Listen and News.
-- `clock.js` + `clockcore.js`: the Day clock tab and the now-doing pill on every tab (staircase,
-  2026-11-09). A switch log in localStorage; each changed day posts whole to `/clock` through the
-  JSON queue (replaces, never merges). Course tags come from `/clockconfig` (laptop-written).
-  Arithmetic is pure, see `tools/test_clock.mjs`; routes in `tools/test_clock_route.mjs`. The
-  laptop reads it with `crystal-assistant\crystal_clock.py` (archive `_clock\`, week report).
 - `order.js`: Today's priority order, fixed anchors and staleness, pure (see `tools/test_order.mjs`).
   The order rules live there and nowhere else.
 - `app.js`: the router table and boot.
@@ -60,7 +56,7 @@ The Worker takes two roles on the `x-brief-key` header, and only that header
 - `BRIEF_KEY` / `BRIEF_KEYS`: the laptop. Every route, including pushing
   payloads and reading or deleting recorded audio.
 - `PHONE_KEY` / `PHONE_KEYS`: this app. GET on payload routes, POST on
-  `/ticks`, `/capture`, `/newsread`, `/scan`, `/desk*`, `/clock`. Nothing else.
+  `/ticks`, `/capture`, `/newsread`, `/scan`, `/desk*`. Nothing else.
 
 Both accept a comma separated set so a key can rotate without a window of 401s.
 Put the phone key in the app, never the laptop key.
@@ -82,7 +78,7 @@ payload, the upload store and the shell caches in one tap.
 
 - `worker/`: the Cloudflare Worker (KV-backed, key-gated). Deploy with
   wrangler; keys live only as Worker secrets. Serves the brief, news, markets,
-  holdings, moves, shopping, bolt, update, clock, listen and library payloads,
+  holdings, moves, shopping, bolt, update, listen and library payloads,
   the Desk, the scan, deskaudio, episode and file blob routes, and quotes relayed from a public price
   provider (Yahoo chart API with Stooq CSV fallback, KV-cached, stale-served on
   provider failure).
