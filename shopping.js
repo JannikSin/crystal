@@ -14,7 +14,7 @@
 
 import {
   root, el, md, fmtMoney, lsGet, lsSet, appFooter, emptyState, loadCached, isTab, CHECK_SVG,
-  todayIso,
+  todayIso, fmtDay,
 } from "./core.js";
 import { setTick } from "./sync.js";
 
@@ -48,6 +48,16 @@ function idOf(item) {
 
 function got() { return lsGet(GOT_KEY, {}) || {}; }
 
+// Whole days between the list's build date and today, both as calendar days,
+// or null when the payload carries no usable date.
+const STALE_DAYS = 7;
+export function listAgeDays(built, today) {
+  const b = Date.parse(String(built || "").slice(0, 10) + "T12:00:00");
+  const t = Date.parse(String(today || "").slice(0, 10) + "T12:00:00");
+  if (Number.isNaN(b) || Number.isNaN(t)) return null;
+  return Math.max(0, Math.round((t - b) / 86400000));
+}
+
 // The tick id has to fit the Worker's ID_RE (40 chars), and a product name
 // does not, so the id is a short hash and the full name rides as the target.
 function tickId(id) {
@@ -78,6 +88,16 @@ function render(data, note, empty) {
   head.appendChild(el("h1", {}, "The Aisle"));
   if (data && data.built) head.appendChild(el("div", { class: "strap" }, "list of " + md(String(data.built).slice(0, 10))));
   root.appendChild(head);
+
+  // David, 2026-12-02 (Desk d-20261202-be847413): a month-old list rendered
+  // exactly like a fresh one, with only a small date in the strap. Past a
+  // week, the age is said out loud above everything else.
+  const age = listAgeDays(data && data.built, todayIso());
+  if (age !== null && age >= STALE_DAYS) {
+    root.appendChild(el("div", { class: "banner" },
+      "This list is " + age + " days old (last pushed " + md(fmtDay(String(data.built).slice(0, 10))) +
+      "). Items and prices may have changed since. If refreshing does not bring a newer one, the laptop has stopped pushing Life/Shopping-List."));
+  }
 
   if (note) root.appendChild(el("div", { class: "banner" }, note));
 
