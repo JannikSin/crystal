@@ -182,7 +182,7 @@ function rail(onPick) {
   const row = el("div", { class: "np-railrow" });
   const k = curSect();
   liveSections().forEach((s, i) => {
-    const b = el("button", { type: "button", "aria-current": i === k ? "true" : "false" }, s.label);
+    const b = el("button", { type: "button", "data-usage": "news-section", "aria-current": i === k ? "true" : "false" }, s.label);
     b.addEventListener("click", () => onPick(i));
     row.appendChild(b);
   });
@@ -227,7 +227,7 @@ function endCard() {
   end.appendChild(el("p", {}, "That is the whole paper for " + day + ". The next one lands tomorrow morning."));
   const next = firstToday();
   if (next) {
-    const b = el("button", { type: "button", class: "np-next" }, "Next up: " + md(next));
+    const b = el("button", { type: "button", "data-usage": "news-next-up", class: "np-next" }, "Next up: " + md(next));
     b.addEventListener("click", () => go("#/today"));
     end.appendChild(b);
   }
@@ -347,7 +347,7 @@ function storyShell(posText) {
   root.innerHTML = "";
   window.scrollTo(0, 0);
   const bar = el("div", { class: "np-bar" });
-  const back = el("button", { type: "button", class: "np-back" }, "‹ Back to the paper");
+  const back = el("button", { type: "button", "data-usage": "news-back", class: "np-back" }, "‹ Back to the paper");
   back.addEventListener("click", () => go("#/news"));
   bar.appendChild(back);
   if (posText) bar.appendChild(el("span", { class: "np-kicker" }, posText));
@@ -405,13 +405,13 @@ function solidFold(s) {
 
 function askBox(s) {
   const wrap = el("div", { class: "np-ask" });
-  const btn = el("button", { type: "button", class: "np-askbtn" }, "🪞 Ask about this story");
+  const btn = el("button", { type: "button", "data-usage": "news-ask", class: "np-askbtn" }, "🪞 Ask about this story");
   const panel = el("div", { class: "np-askpanel", hidden: "" });
   const lab = el("label", { class: "np-kicker", for: "np-askq" }, "Your question, answered in tomorrow's Daily Update");
   const ta = el("textarea", { id: "np-askq", rows: "3", placeholder: "Type your question" });
   const row = el("div", { class: "np-askrow" });
   row.appendChild(el("span", { class: "np-askon" }, "On: " + esc(s.headline)));
-  const send = el("button", { type: "button", class: "np-send" }, "Send");
+  const send = el("button", { type: "button", "data-usage": "news-ask-send", class: "np-send" }, "Send");
   row.appendChild(send);
   const stat = el("p", { class: "np-askstat", "aria-live": "polite" });
   panel.append(lab, ta, row, stat);
@@ -427,6 +427,7 @@ function askBox(s) {
     const ok = queueDesk("ask [news:" + s.id + "]: " + q, "news/" + s.id);
     if (!ok) { stat.textContent = "Could not save it on this phone (storage full). Try the 🪞 button."; return; }
     ta.value = "";
+    globalThis.Usage?.event("news-asked");
     stat.textContent = "Saved. The answer will be in tomorrow's Daily Update.";
   });
   wrap.append(btn, panel);
@@ -434,7 +435,7 @@ function askBox(s) {
 }
 
 function nextButton(label, title, fn) {
-  const b = el("button", { type: "button", class: "np-nextstory" },
+  const b = el("button", { type: "button", "data-usage": "news-next-story", class: "np-nextstory" },
     '<span class="np-kicker">' + label + "</span><b>" + title + "</b>");
   b.addEventListener("click", fn);
   return b;

@@ -77,7 +77,7 @@ function paint(items) {
   }
   const saved = lsGet(SAVED_KEY, {}) || {};
   items.forEach((m) => {
-    const row = el("button", { type: "button", class: "erow" });
+    const row = el("button", { type: "button", "data-usage": "file-row", class: "erow" });
     row.appendChild(el("span", { class: "eplayglyph" }, m.type === "application/pdf" ? "📄" : "🖼️"));
     const txt = el("span", { class: "etext" });
     txt.appendChild(el("b", {}, md(m.title || m.name || m.id)));

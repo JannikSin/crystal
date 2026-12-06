@@ -100,7 +100,7 @@ function render(offlineNote, emptyDayNote) {
   if (offlineNote) root.appendChild(el("div", { class: "banner" }, offlineNote));
   if (brief && viewDate && viewDate !== todayIso()) {
     const b = el("div", { class: "banner" }, "Reading " + md(brief.day) + ". Ticks still count for that day. ");
-    const back = el("button", { type: "button" }, "Back to today");
+    const back = el("button", { type: "button", "data-usage": "back-to-today" }, "Back to today");
     back.addEventListener("click", () => pickDay(""));
     b.appendChild(back);
     root.appendChild(b);
@@ -326,7 +326,7 @@ function listenLine() {
     sec.innerHTML = "";
     if (!meta) { sec.hidden = true; return; }
     sec.hidden = false;
-    const btn = el("button", { type: "button", class: "tablink" });
+    const btn = el("button", { type: "button", "data-usage": "tablink", class: "tablink" });
     btn.appendChild(el("span", { class: "tabname" }, "Listen"));
     const mins = meta.seconds ? ", " + Math.round(meta.seconds / 60) + " min" : "";
     btn.appendChild(el("span", { class: "tabtop" })).textContent = "▶ " + String(meta.title || "Today's news") + mins;
@@ -516,7 +516,7 @@ function tabStrip(tabs) {
     const route = TAB_ROUTE[t.tab];
     if (!route) return;                       // a tab this build does not have
     const li = el("li", { class: t.empty ? "tabline empty" : "tabline" });
-    const btn = el("button", { type: "button", class: "tablink" });
+    const btn = el("button", { type: "button", "data-usage": "tablink", class: "tablink" });
     btn.appendChild(el("span", { class: "tabname" }, String(t.label || t.tab)));
     btn.appendChild(el("span", { class: "tabtop" }, md(String(t.line || ""))));
     btn.addEventListener("click", () => go("#/" + route));
@@ -608,7 +608,7 @@ function row(date, it, flat) {
   const hasDetail = !!it.detail || isScanItem(it);
   // the glyph is ours, not the payload's, so it is concatenated OUTSIDE md()
   const pen = it.section === PEN_SECTION ? '<span class="pen">✎ </span>' : "";
-  const lab = el("button", { type: "button", class: "tl-lab", "data-more": hasDetail ? "1" : "0" },
+  const lab = el("button", { type: "button", "data-usage": "task-detail", class: "tl-lab", "data-more": hasDetail ? "1" : "0" },
     pen + md(it.label));
   r.appendChild(lab);
   if (flat && flat.reason) {
@@ -649,7 +649,7 @@ function groupRow(date, it, nested) {
   const r = el("div", { class: "tl-row tl-group " + tierClass(it) });
   const kids = it.children || [];
   const leaves = flatItems([it]);
-  const lab = el("button", { type: "button", class: "tl-lab", "data-more": "1" }, md(it.label));
+  const lab = el("button", { type: "button", "data-usage": "task-detail", class: "tl-lab", "data-more": "1" }, md(it.label));
   const count = el("span", { class: "gcount" }, "");
   const kidsBox = el("div", { class: "tl-kids" });
   kidsBox.hidden = true;
@@ -710,7 +710,7 @@ function groupRow(date, it, nested) {
 
 // ---------- the scan ----------
 function scanControl(det) {
-  const btn = el("button", { type: "button", class: "scanbtn" }, "Photograph the list");
+  const btn = el("button", { type: "button", "data-usage": "scan-list", class: "scanbtn" }, "Photograph the list");
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/*";
@@ -770,7 +770,7 @@ function imgFromDataUrl(file) {
 // never built by concatenating anything into HTML.
 function scanCard(thumb) {
   const date = shiftIso(-1);
-  const card = el("button", { type: "button", class: "scanrow" });
+  const card = el("button", { type: "button", "data-usage": "scan-row", class: "scanrow" });
   const img = new Image();
   img.alt = "Yesterday's handwritten list";
   img.src = thumb;
@@ -816,7 +816,7 @@ let wakeState = "off"; // off | on | na
 // on the gym floor with the phone down, which is the other place a dark screen
 // costs him something. One implementation, one sentinel, two screens.
 export function wakeButton() {
-  const b = el("button", { type: "button", class: "wake", "data-state": wakeState, "aria-label": "Keep the screen awake" }, "🌙");
+  const b = el("button", { type: "button", "data-usage": "keep-awake", class: "wake", "data-state": wakeState, "aria-label": "Keep the screen awake" }, "🌙");
   b.title = "Keep the screen awake";
   b.addEventListener("click", async () => {
     if (sentinel) {

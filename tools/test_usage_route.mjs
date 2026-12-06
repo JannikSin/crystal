@@ -37,6 +37,15 @@ assert.deepEqual(row.e, { "set-logged": 5 });
 assert.deepEqual(row.h, { 6: 2, 19: 1 }, "hour 99 is not an hour");
 assert.equal(row.via, "open");
 
+// ---------- v2: seconds per screen, sized opens, time to the first record; cleaned the same way ----------
+r = await call("POST", "/usage", day({ dev: "vvvvvv222222", v: 2, ft: 95, sa: 2, d: { gym: 500, "Notes for Sam 42": 30, bad: "x" },
+  sl: { glance: 1, few: 2, "my secret": 9, long: "no" } }), OPEN);
+row = JSON.parse(kv.get(`usage:${today}:anvil:vvvvvv222222`));
+assert.deepEqual(row.d, { gym: 500, "notes for sam #": 30 });
+assert.deepEqual(row.sl, { glance: 1, few: 2 }, "only the five size names survive");
+assert.deepEqual([row.ft, row.sa, row.v], [95, 2, 2]);
+kv.delete(`usage:${today}:anvil:vvvvvv222222`);
+
 // ---------- the same day again overwrites: cumulative and idempotent, one key ----------
 r = await call("POST", "/usage", day({ opens: 4 }), OPEN);
 assert.equal([...kv.keys()].filter((k) => k.startsWith("usage:")).length, 1);

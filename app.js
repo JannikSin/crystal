@@ -87,7 +87,7 @@ window.addEventListener("hashchange", route);
 // DESK queue (queueDesk, offline-safe FIFO), so everything typed here goes
 // through the hourly triage drain. The board it feeds renders at the foot of
 // Today; this is the write side, everywhere.
-const bubble = el("button", { type: "button", class: "bubble", "aria-label": "Tell Crystal" }, "🪞");
+const bubble = el("button", { type: "button", "data-usage": "tell-crystal", class: "bubble", "aria-label": "Tell Crystal" }, "🪞");
 const panel = el("div", { class: "bubblepanel" });
 panel.hidden = true;
 const bta = document.createElement("textarea");
@@ -101,7 +101,7 @@ bta.addEventListener("input", () => {
 });
 const brow = el("div", { class: "row" });
 const bstat = el("span", { class: "stat" }, "");
-const bsend = el("button", { type: "button", class: "send" }, "Send");
+const bsend = el("button", { type: "button", "data-usage": "tell-send", class: "send" }, "Send");
 // Send is for TYPED text only, and it never said so. David, 2026-08-18: "when
 // I click stop does that automatically send it, or do I have to click send
 // after? So far I've been clicking send after."
@@ -134,7 +134,7 @@ bsend.addEventListener("click", () => {
 // upload queue), pointed at /deskaudio. The drain transcribes with the same
 // faster-whisper that grades interview reps and files the transcript as a
 // normal Desk note, so spoken and typed notes end in the same place.
-const bmic = el("button", { type: "button", class: "mic", "aria-label": "Record for the Desk" }, "🎙");
+const bmic = el("button", { type: "button", "data-usage": "tell-mic", class: "mic", "aria-label": "Record for the Desk" }, "🎙");
 let brec = null;
 let bchunks = [];
 let bstart = 0;

@@ -59,12 +59,13 @@ function writeBox(title, hint, prefix, storeKey) {
   ta.value = "";
   const row = el("div", { class: "row" });
   const stat = el("span", { class: "dim" }, sent ? "Saved: " + esc(sent) : "");
-  const b = el("button", { type: "button", class: "send" }, "Save");
+  const b = el("button", { type: "button", "data-usage": "update-save", class: "send" }, "Save");
   b.addEventListener("click", () => {
     const t = ta.value.trim();
     if (!t) return;
     if (queueDesk(prefix + " " + t, "#/update") === false) { stat.textContent = "Could not save on this phone."; return; }
     lsSet(storeKey, t);
+    globalThis.Usage?.event("update-answered"); // a count for usage.js, never the answer
     stat.innerHTML = "Saved: " + esc(t);
     ta.value = "";
   });
@@ -107,11 +108,12 @@ function render(d, note, empty) {
           const a = el("a", { class: "go", href: x.link, target: "_blank", rel: "noopener" }, "Open");
           li.appendChild(a);
         }
-        const b = el("button", { type: "button", class: "ok" }, "Done");
+        const b = el("button", { type: "button", "data-usage": "instead-done", class: "ok" }, "Done");
         b.addEventListener("click", () => {
           if (lsGet(dk, "")) return;
           if (queueDesk("instead done " + x.text, "#/update") === false) return;
           lsSet(dk, "1");
+          globalThis.Usage?.event("instead-done");
           li.classList.add("done");
         });
         li.appendChild(b);
@@ -180,10 +182,11 @@ function render(d, note, empty) {
         const vk = "upd.vote." + i.id;
         const v = el("div", { class: "vote" });
         ["yes", "no"].forEach((ans) => {
-          const b = el("button", { type: "button", class: lsGet(vk, "") === ans ? "on" : "" }, ans === "yes" ? "Yes" : "No");
+          const b = el("button", { type: "button", "data-usage": "vote-" + ans, class: lsGet(vk, "") === ans ? "on" : "" }, ans === "yes" ? "Yes" : "No");
           b.addEventListener("click", () => {
             if (queueDesk("idea " + ans + " " + i.id, "#/update") === false) return;
             lsSet(vk, ans);
+            globalThis.Usage?.event("idea-voted");
             v.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
           });
           v.appendChild(b);

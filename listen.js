@@ -60,7 +60,7 @@ function render(data, note, empty) {
   const mode = saved === "audio" ? "audio" : "podcast";
   const sw = el("div", { class: "wswitch", role: "tablist", "aria-label": "Mode" });
   [["podcast", "podcasts"], ["audio", "audio"]].forEach(([k, label]) => {
-    const b = el("button", { type: "button", "aria-current": k === mode ? "true" : "false" }, label);
+    const b = el("button", { type: "button", "data-usage": "listen-mode", "aria-current": k === mode ? "true" : "false" }, label);
     b.addEventListener("click", () => { lsSet("crystal.listenMode", k); render(data, "", empty); });
     sw.appendChild(b);
   });
@@ -87,7 +87,7 @@ function render(data, note, empty) {
   const filters = el("div", { class: "filters" });
   TAGS.concat(["<1h", "long"]).forEach((f) => {
     const on = active.indexOf(f) >= 0;
-    const b = el("button", { type: "button", "aria-pressed": on ? "true" : "false" },
+    const b = el("button", { type: "button", "data-usage": "listen-filter", "aria-pressed": on ? "true" : "false" },
       (TAG_EMOJI[f] ? TAG_EMOJI[f] + " " : "") + f);
     b.addEventListener("click", () => {
       const next = on ? active.filter((x) => x !== f) : active.concat([f]);
@@ -123,7 +123,7 @@ function render(data, note, empty) {
   live.forEach((it) => list.appendChild(queueRow(date, it, listened(it.id))));
   root.appendChild(list);
 
-  const find = el("button", { type: "button", class: "findmore" }, "Find more");
+  const find = el("button", { type: "button", "data-usage": "listen-find-more", class: "findmore" }, "Find more");
   find.addEventListener("click", () => {
     queueCapture("run the podcast sweep");
     find.textContent = "Filed. The sweep runs next session.";

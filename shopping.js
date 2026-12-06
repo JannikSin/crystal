@@ -185,7 +185,7 @@ function kv(label, value) {
 function boltRow(cls, bits, rawUrl, facts, why) {
   const url = safeUrl(rawUrl);
   const wrap = el("div", { class: "brow" });
-  const hd = el("button", { type: "button", class: cls + " bhd", "aria-expanded": "false" });
+  const hd = el("button", { type: "button", "data-usage": "shop-section", class: cls + " bhd", "aria-expanded": "false" });
   bits.filter(Boolean).forEach((b) => hd.appendChild(b));
   hd.appendChild(el("span", { class: "car" }, "›"));
 
@@ -330,7 +330,7 @@ function paintBolt(box, d) {
       }
       const r = el("div", { class: "promo" });
       const isStudent = String(c.code) === "STUDENT";
-      const code = el("button", { class: isStudent ? "code stu" : "code", type: "button" },
+      const code = el("button", { "data-usage": "shop-code", class: isStudent ? "code stu" : "code", type: "button" },
         isStudent ? "student discount" : String(c.code));
       if (!isStudent) {
         // Tap copies. Retyping a code off a phone screen is the friction this
@@ -427,7 +427,7 @@ function sectionBlock(s, rows) {
     const buys = (s.items || []).filter((it) => /amazon\.com\/dp\/[A-Z0-9]{10}/.test(it.url || ""));
     if (buys.length >= 2) {
       let at = 0;
-      const btn = el("button", { type: "button", class: "cartall" }, "");
+      const btn = el("button", { type: "button", "data-usage": "shop-cart-all", class: "cartall" }, "");
       const paint = () => {
         btn.textContent = at === 0
           ? `open all ${buys.length} on Amazon, one at a time ↗`
@@ -469,11 +469,11 @@ function itemRow(it, status, rows) {
   // The tick is its own button so the row's tap area stays "show me more".
   // Two separate actions on one row means two separate controls.
   const tick = el("button", {
-    type: "button", class: "tk", "aria-pressed": isGot ? "true" : "false",
+    type: "button", "data-usage": "shop-got", class: "tk", "aria-pressed": isGot ? "true" : "false",
     "aria-label": "Got it: " + it.name,
   }, CHECK_SVG);
 
-  const row = el("button", { type: "button", class: "hd", "aria-expanded": "false" });
+  const row = el("button", { type: "button", "data-usage": "shop-row", class: "hd", "aria-expanded": "false" });
   row.appendChild(el("span", { class: "nm" }, md(it.name)));
   row.appendChild(el("span", { class: "pr" },
     it.priceText ? md(it.priceText) : typeof it.price === "number" ? fmtMoney(it.price, false) : ""));

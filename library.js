@@ -354,7 +354,7 @@ function renderIndex(note, noLibrary) {
     fy.appendChild(el("p", { class: "empty" }, "Nothing new since you last looked. Everything else is below."));
   }
   news.slice(0, 5).forEach((n) => {
-    const row = el("button", { type: "button", class: "librow fyrow" });
+    const row = el("button", { type: "button", "data-usage": "library-for-you", class: "librow fyrow" });
     const t = el("div", { class: "lt" });
     t.appendChild(el("span", { class: "fydot", "aria-label": "unread" }));
     t.appendChild(el("span", {}, md(n.title)));
@@ -398,7 +398,7 @@ function renderIndex(note, noLibrary) {
   const drawChips = () => {
     chips.innerHTML = "";
     [""].concat(allFolders).forEach((f) => {
-      const b = el("button", { type: "button", class: "libchip", "aria-current": f === picked ? "true" : "false" },
+      const b = el("button", { type: "button", "data-usage": "library-chip", class: "libchip", "aria-current": f === picked ? "true" : "false" },
         md(f || "All"));
       b.addEventListener("click", () => {
         picked = picked === f ? "" : f;
@@ -418,7 +418,7 @@ function renderIndex(note, noLibrary) {
     if (!hits.length) {
       listWrap.appendChild(el("p", { class: "empty" },
         picked ? "Nothing matches that in " + md(picked) + "." : "Nothing matches that."));
-      const clear = el("button", { type: "button", class: "findmore" }, "Clear filters");
+      const clear = el("button", { type: "button", "data-usage": "library-clear", class: "findmore" }, "Clear filters");
       clear.addEventListener("click", () => {
         picked = ""; libFilter = ""; q.value = "";
         lsSet("crystal.libFolder", "");
@@ -435,7 +435,7 @@ function renderIndex(note, noLibrary) {
       const sec = el("section", { class: "libfolder" });
       sec.appendChild(el("div", { class: "eyebrow" }, md(folder || "vault root")));
       hits.filter((n) => n.folder === folder).forEach((n) => {
-        const row = el("button", { type: "button", class: "librow" });
+        const row = el("button", { type: "button", "data-usage": "library-note", class: "librow" });
         // a session note leads with what the session did; its codeword title is the small print
         const sess = folder === "Sessions" && n.summary;
         row.appendChild(el("div", { class: "lt" }, md(sess ? n.summary : n.title)));
@@ -484,7 +484,7 @@ function renderNote(id) {
   if (!seen[n.id]) { seen[n.id] = 1; lsSet(SEEN_KEY, seen); paintBadge(); }
   root.innerHTML = "";
 
-  const back = el("button", { type: "button", class: "backbtn" }, "← the library");
+  const back = el("button", { type: "button", "data-usage": "library-back", class: "backbtn" }, "← the library");
   back.addEventListener("click", () => go("#/library"));
   root.appendChild(back);
 

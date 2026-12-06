@@ -16,11 +16,12 @@
 // from numbers and short cleaned labels. No free text, no values, no names of people, no key.
 // Rows carry a 200 day TTL so nothing accumulates forever.
 
-export const USAGE_APPS = ["anvil", "mise", "bonmot", "tally", "finesse", "crystal", "grandstand", "aimap", "oberth", "santa-circle"];
+export const USAGE_APPS = ["anvil", "mise", "bonmot", "tally", "finesse", "crystal", "grandstand", "aimap", "oberth", "santa-circle", "karaoke", "partygames", "drinkgames"];
 const USAGE_TTL = 200 * 24 * 3600;
 const USAGE_CAP = 48 * 1024;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DEV_RE = /^[a-z0-9]{6,20}$/;
+const SIZES = ["glance", "short", "few", "long", "hour"];
 const MAX_LABELS = 150, MAX_SEEN = 250, MAX_EVENTS = 40, MAX_ROUTES = 40;
 
 const int = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
@@ -38,12 +39,17 @@ export function cleanDay(body, now = Date.now()) {
   if (!(age > -2 && age < 21)) return { drop: "date out of window" };
   const dev = String(body.dev ?? "");
   if (!DEV_RE.test(dev)) return { drop: "bad device id" };
-  const row = { v: 1, app, date, dev, opens: int(body.opens, 5000), secs: int(body.secs, 86400), pos: int(body.pos, 5000), h: {}, b: {}, e: {}, r: {}, seen: [] };
+  // v2 (12/5 9:51 pm, "track as much use as you can"): seconds per screen (d), each open sized into
+  // one of five buckets (sl), seconds from open to the first good event (ft), opens from the
+  // installed app (sa). Still numbers and cleaned labels only.
+  const row = { v: 2, app, date, dev, opens: int(body.opens, 5000), secs: int(body.secs, 86400), pos: int(body.pos, 5000),
+    ft: int(body.ft, 86400), sa: int(body.sa, 5000), h: {}, b: {}, e: {}, r: {}, d: {}, sl: {}, seen: [] };
+  for (const k of SIZES) if (int(body.sl && typeof body.sl === "object" ? body.sl[k] : 0, 5000)) row.sl[k] = int(body.sl[k], 5000);
   for (const [k, v] of Object.entries(body.h && typeof body.h === "object" ? body.h : {})) {
     const hr = Number(k);
     if (Number.isInteger(hr) && hr >= 0 && hr < 24 && int(v, 5000)) row.h[hr] = int(v, 5000);
   }
-  const maps = [["b", MAX_LABELS], ["e", MAX_EVENTS], ["r", MAX_ROUTES]];
+  const maps = [["b", MAX_LABELS], ["e", MAX_EVENTS], ["r", MAX_ROUTES], ["d", MAX_ROUTES + 1]];
   for (const [f, max] of maps) {
     let n = 0;
     for (const [k, v] of Object.entries(body[f] && typeof body[f] === "object" ? body[f] : {})) {

@@ -96,7 +96,7 @@ export function episodeCard(scope = "all") {
   player.appendChild(audio);
   const rate = el("div", { class: "erates", role: "group", "aria-label": "Speed" });
   RATES.forEach((r) => {
-    const b = el("button", { type: "button", "aria-pressed": r === lsGet(RATE_KEY, 1.15) ? "true" : "false" }, r + "×");
+    const b = el("button", { type: "button", "data-usage": "episode-speed", "aria-pressed": r === lsGet(RATE_KEY, 1.15) ? "true" : "false" }, r + "×");
     b.addEventListener("click", () => {
       lsSet(RATE_KEY, r);
       audio.playbackRate = r;
@@ -115,7 +115,7 @@ export function episodeCard(scope = "all") {
     savePos(s.current, audio.currentTime);
   });
   audio.addEventListener("pause", () => { s.playing = false; if (s.current) savePos(s.current, audio.currentTime); });
-  audio.addEventListener("ended", () => { s.playing = false; });
+  audio.addEventListener("ended", () => { s.playing = false; globalThis.Usage?.event("episode-finished"); });
   audio.addEventListener("play", () => {
     // one voice at a time: starting this shelf pauses the other one
     Object.values(shelves).forEach((o) => {
@@ -174,7 +174,7 @@ function paintList(s, all) {
     return;
   }
   items.forEach((m) => {
-    const row = el("button", { type: "button", class: "erow" + (s.current && s.current.id === m.id ? " on" : "") });
+    const row = el("button", { type: "button", "data-usage": "episode-row", class: "erow" + (s.current && s.current.id === m.id ? " on" : "") });
     const when = m.date === today ? "today" : fmtDay(m.date);
     const bits = [when, fmtBuilt(m.built || m.at)];
     if (m.seconds) bits.push(fmtClock(m.seconds));
@@ -228,7 +228,7 @@ function paintChapters(s, meta, audio) {
   const ch = s.node.querySelector(".echapters");
   ch.innerHTML = "";
   (meta.chapters || []).forEach((c) => {
-    const b = el("button", { type: "button" }, md(fmtClock(c.t) + "  " + c.title));
+    const b = el("button", { type: "button", "data-usage": "episode-chapter" }, md(fmtClock(c.t) + "  " + c.title));
     b.addEventListener("click", () => {
       const jump = () => { audio.currentTime = c.t; audio.play().catch(() => {}); };
       if (audio.readyState >= 1) jump();

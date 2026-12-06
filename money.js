@@ -275,7 +275,7 @@ function renderMoney(note, noHoldings) {
   // ---- delta selector ----
   const seg = el("div", { class: "seg", role: "tablist", "aria-label": "Delta window" });
   ["day", "week", "month", "life"].forEach((s) => {
-    const b = el("button", { type: "button", "aria-current": s === sel ? "true" : "false" }, SEL_LABEL[s]);
+    const b = el("button", { type: "button", "data-usage": "money-view", "aria-current": s === sel ? "true" : "false" }, SEL_LABEL[s]);
     b.addEventListener("click", () => { lsSet("crystal.moneySel", s); renderMoney(""); });
     seg.appendChild(b);
   });
@@ -533,7 +533,7 @@ function renderDetail(ticker) {
   if (!isTab("money")) return;
   root.innerHTML = "";
 
-  const back = el("button", { type: "button", class: "backbtn" }, "← the ledger");
+  const back = el("button", { type: "button", "data-usage": "money-back", class: "backbtn" }, "← the ledger");
   back.addEventListener("click", () => go("#/money"));
   root.appendChild(back);
 
@@ -557,7 +557,7 @@ function renderDetail(ticker) {
   const range = lsGet("crystal.chartRange", "1m");
   const seg = el("div", { class: "seg", role: "tablist", "aria-label": "Chart range" });
   [["1d", "1D"], ["1w", "1W"], ["1m", "1M"], ["max", "MAX"]].forEach((r) => {
-    const b = el("button", { type: "button", "aria-current": r[0] === range ? "true" : "false" }, r[1]);
+    const b = el("button", { type: "button", "data-usage": "money-range", "aria-current": r[0] === range ? "true" : "false" }, r[1]);
     b.addEventListener("click", () => { lsSet("crystal.chartRange", r[0]); renderDetail(ticker); });
     seg.appendChild(b);
   });

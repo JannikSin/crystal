@@ -63,13 +63,14 @@ function approveControls(t, onDone) {
         // Approve button rather than invite a second tap (Usability)
         actedLocally.add(t.id + ":" + (approve ? "y" : "n"));
         actedLocally.add(t.id);
+        globalThis.Usage?.event("desk-ruled");
         onDone();
       } else if (r.status === 403) stat.textContent = "wrong secret";
       else stat.textContent = "not sent (" + r.status + ")";
     }).catch(() => { stat.textContent = "no signal"; });
   };
-  const ok = el("button", { type: "button", class: "send" }, "Approve");
-  const no = el("button", { type: "button" }, "Reject");
+  const ok = el("button", { type: "button", "data-usage": "desk-approve", class: "send" }, "Approve");
+  const no = el("button", { type: "button", "data-usage": "desk-reject" }, "Reject");
   ok.addEventListener("click", () => send(true));
   no.addEventListener("click", () => send(false));
   row.appendChild(secret);

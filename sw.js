@@ -139,13 +139,15 @@
 //      queued clock snapshot on boot. Eight tabs. Deploy the Worker (no more
 //      /clock, /clockconfig) only AFTER crystal-assistant stops reading /clock
 //      and pushing /clockconfig.
-const CACHE = "crystal-v49";
+// v50: usage.js (counts of opens, presses and screens; David 12/5 9:51 pm). New file, precached below.
+const CACHE = "crystal-v50";
 
 const PRECACHE = [
   "./",
   "./index.html",
   "./app.css",
   "./core.js",
+  "./usage.js",
   "./sync.js",
   "./today.js",
   "./order.js",

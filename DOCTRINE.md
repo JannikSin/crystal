@@ -47,6 +47,13 @@ This repo is a shell: HTML, CSS, JS, icons. **No personal data, ever.** No names
 no schedules, no holdings, no keys. Content exists only in the Worker's KV at
 runtime, fetched with a key the user pastes once.
 
+**Usage counts (David 12/5 9:51 pm: "Everything needs to track usage ... nothing that you track
+and no data that you collect ever leaves my private").** `usage.js` counts opens, presses by control
+label, screens and seconds, and named events such as `task-ticked`. Labels and numbers only: captions
+are off (`data-text="off"`), routes keep one segment (`data-depth="1"`), no task, note, ticker or typed
+text. The counts go to the same private Worker KV; reading them back takes the laptop key. Nothing
+from them may ever be written into this repo or any public page.
+
 The second condition is that **he uses it in bursts, retroactively, on a phone,
 often with no signal.** Forty-seven ticks across ten of twenty-three days, all
 from the phone, all after the fact, ten of them in nineteen seconds. Every write

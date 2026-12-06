@@ -46,6 +46,7 @@ export function setTick(date, id, done, extra) {
   q.push(Object.assign({ type: "tick", date, id, done: !!done, at }, extra || {}));
   const queued = lsSet("brief.queue", q);
   flush();
+  if (done) globalThis.Usage?.event("task-ticked"); // a count for usage.js, never which task
   // storage refused the write, so the box on screen is the only record of it
   if (!stored || !queued) syncStamp("not saved on this phone");
 }
@@ -58,6 +59,7 @@ export function queueCapture(text) {
   lsSet("brief.queue", q);
   const caps = lsGet("brief.caps." + date, []);
   caps.push({ text, at: item.at, sent: false });
+  globalThis.Usage?.event("note-captured");
   lsSet("brief.caps." + date, caps);
   flush();
 }
@@ -279,6 +281,7 @@ export function tickControl(date, id, checked, extra, onChange) {
   const lab = el("label", { class: "tk" });
   const box = document.createElement("input");
   box.type = "checkbox";
+  box.setAttribute("data-usage", "tick");
   box.checked = !!checked;
   box.setAttribute("aria-label", (extra && extra.label) || "done");
   box.addEventListener("change", () => {
