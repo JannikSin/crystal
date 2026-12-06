@@ -140,7 +140,7 @@
 //      /clock, /clockconfig) only AFTER crystal-assistant stops reading /clock
 //      and pushing /clockconfig.
 // v50: usage.js (counts of opens, presses and screens; David 12/5 9:51 pm). New file, precached below.
-const CACHE = "crystal-v50";
+const CACHE = "crystal-v51";
 
 const PRECACHE = [
   "./",

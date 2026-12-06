@@ -53,7 +53,8 @@ export function cleanDay(body, now = Date.now()) {
   for (const [f, max] of maps) {
     let n = 0;
     for (const [k, v] of Object.entries(body[f] && typeof body[f] === "object" ? body[f] : {})) {
-      const l = cleanLabel(k);
+      // a route never carries its ?query, whatever the client sent
+      const l = f === "r" || f === "d" ? String(k).split("?")[0].split("/").slice(0, 2).map(cleanLabel).filter(Boolean).join("/").slice(0, 40) : cleanLabel(k);
       if (!l || n >= max) continue;
       if (f === "b") {
         const a = Array.isArray(v) ? v : [v];

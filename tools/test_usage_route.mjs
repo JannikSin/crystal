@@ -44,6 +44,9 @@ row = JSON.parse(kv.get(`usage:${today}:anvil:vvvvvv222222`));
 assert.deepEqual(row.d, { gym: 500, "notes for sam #": 30 });
 assert.deepEqual(row.sl, { glance: 1, few: 2 }, "only the five size names survive");
 assert.deepEqual([row.ft, row.sa, row.v], [95, 2, 2]);
+r = await call("POST", "/usage", day({ dev: "vvvvvv222222", r: { "recipe/chana-masala?from=plan": 2 }, d: { "recipe/chana-masala?from=plan": 40 } }), OPEN);
+row = JSON.parse(kv.get(`usage:${today}:anvil:vvvvvv222222`));
+assert.deepEqual([row.r, row.d], [{ "recipe/chana-masala": 2 }, { "recipe/chana-masala": 40 }], "a query string is stripped from a route");
 kv.delete(`usage:${today}:anvil:vvvvvv222222`);
 
 // ---------- the same day again overwrites: cumulative and idempotent, one key ----------

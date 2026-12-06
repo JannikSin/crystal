@@ -103,6 +103,9 @@ test("usage: screens are counted and timed, by hash route or by the name the app
   assert.deepEqual(day.sl, { long: 1 });
   assert.equal(day.ft, 0, "no good event, so no time to first record");
   assert.equal(U.route("#/library/money-notes-2026"), "library/money-notes-#");
+  assert.equal(U.route("#/recipe/chana-masala?from=plan"), "recipe/chana-masala", "a query string is never part of a route");
+  assert.equal(U.route("#/recipe?from=plan"), "recipe");
+  assert.match(src, /cfg\.routeDepth \|\| cfg\.depth/, "data-route-depth picks one segment");
   assert.equal(U.route("#/library/money-notes-2026", 1), "library", "depth 1 drops the segment that can name a thing");
   assert.deepEqual(["glance", "short", "few", "long", "hour"], [3, 30, 200, 900, 4000].map(U.bucket));
   // a day written by v1 has none of the new fields

@@ -33,8 +33,8 @@
 // data-attrs (attributes that name a control, joined with ":"), data-text="off" (never fall back
 // to a caption; for apps whose buttons can show a person's name), data-sink="local" (an app served
 // from David's own laptop posts the day to ./usage on that same server, never to the Worker).
-// data-depth="1" keeps only the first #/segment of a route, for an app whose second segment can be
-// a note, a person or a ticker. An app with no #/routes names its screens itself: Usage.view("scorepad").
+// data-route-depth="1" (default 2; data-depth is the same switch) keeps only the first #/segment of a
+// route, for an app whose second segment can be a note, a person or a ticker. A ?query never counts. An app with no #/routes names its screens itself: Usage.view("scorepad").
 // Mark any subtree data-usage-private to keep captions inside it out entirely.
 //
 // Canonical copy: Projects\anvil\usage.js. The copies in the other apps are byte-identical.
@@ -171,7 +171,7 @@
   var APP = clean(cfg.app || root.location.pathname.split("/").filter(Boolean)[0] || "").replace(/[^a-z-]/g, "");
   if (!APP) return;
   var OPTS = { attrs: (cfg.attrs || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean), text: cfg.text !== "off" };
-  var DEPTH = cfg.depth === "1" ? 1 : 2;
+  var DEPTH = (cfg.routeDepth || cfg.depth) === "1" ? 1 : 2;
   var K = APP + ".usage.";
 
   function get(k, d) { try { var v = JSON.parse(ls.getItem(K + k)); return v == null ? d : v; } catch (e) { return d; } }
