@@ -1128,7 +1128,9 @@ header.aisle h1{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
 .erates button{flex:1;padding:8px 0;border-radius:10px}
 .erates button[aria-pressed="true"]{font-weight:700;outline:2px solid currentColor}
 .echapters{display:flex;flex-direction:column;gap:4px;margin-top:8px}
-.echapters button{text-align:left;padding:8px 10px;border-radius:10px;white-space:pre}
+.echfold{margin-top:8px}
+.echfold>summary{cursor:pointer;padding:6px 0;font-weight:600;opacity:.8}
+.echapters button{text-align:left;padding:8px 10px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
 
 /* ======================================================================
    NEWS: The Crystal (teide, 2026-11-25). Replaces "the dispatch" layout.

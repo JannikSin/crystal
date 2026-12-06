@@ -32,6 +32,7 @@ const POS_KEY = "crystal.episode.pos";   // {"<id>": {built, t}}
 const RATE_KEY = "crystal.episode.rate";
 const META_KEY = "crystal.episode.list";
 const RATES = [1, 1.15, 1.3, 1.5];
+const CH_OPEN_KEY = "crystal.episode.chopen"; // chapter list folded open or shut
 
 // Which items a scope shows. "news" is today's news episode only, one row:
 // the duet when both a duet and a single-narrator read exist, else the newest
@@ -105,7 +106,15 @@ export function episodeCard(scope = "all") {
     rate.appendChild(b);
   });
   player.appendChild(rate);
-  player.appendChild(el("div", { class: "echapters" }));
+  // David, 2026-12-01 (Desk d-20261201-81bc74fe): the chapter jump list could
+  // not be put away once the player opened. It now folds behind one summary
+  // line, closed by default, and the last choice is remembered.
+  const fold = el("details", { class: "echfold", hidden: "" });
+  if (lsGet(CH_OPEN_KEY, false) === true) fold.open = true;
+  fold.addEventListener("toggle", () => lsSet(CH_OPEN_KEY, fold.open));
+  fold.appendChild(el("summary", { "data-usage": "episode-chapters-toggle" }, "chapters"));
+  fold.appendChild(el("div", { class: "echapters" }));
+  player.appendChild(fold);
   shelf.appendChild(player);
 
   let last = 0;
@@ -227,7 +236,11 @@ async function start(s, meta, row) {
 function paintChapters(s, meta, audio) {
   const ch = s.node.querySelector(".echapters");
   ch.innerHTML = "";
-  (meta.chapters || []).forEach((c) => {
+  const list = meta.chapters || [];
+  const fold = s.node.querySelector(".echfold");
+  fold.hidden = !list.length;
+  fold.querySelector("summary").textContent = "chapters (" + list.length + ")";
+  list.forEach((c) => {
     const b = el("button", { type: "button", "data-usage": "episode-chapter" }, md(fmtClock(c.t) + "  " + c.title));
     b.addEventListener("click", () => {
       const jump = () => { audio.currentTime = c.t; audio.play().catch(() => {}); };
