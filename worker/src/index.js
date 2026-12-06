@@ -53,6 +53,12 @@
 //   GET    /file?id=      the bytes. The phone may read both GETs.
 //   DELETE /file?id=      laptop drops one
 //
+// Usage (worker/src/usage.js):
+//   POST /usage              any app drops one day's counts (opens, button labels,
+//                            positive events); keyless from the apps' origin;
+//                            never 4xx except 401
+//   GET  /usage?date=        laptop only: every app's rows for that day
+//
 // Desk additions (the idea inbox; Crystal System/Desk.md):
 //   POST /desk               phone or laptop drops a note; one KV key per note
 //                            (desk:<id>); never 4xx except 401
@@ -76,6 +82,7 @@
 // write wins. Fine for one phone; a Durable Object if a second writer appears.
 
 import { handleUpdate } from "./update.js";
+import { handleUsage } from "./usage.js";
 import {
   validateNews,
   validateMarkets,
@@ -181,9 +188,9 @@ function role(request, env) {
 
 // The phone reads everything it renders and writes only what the user taps.
 // It never pushes a payload, never reads back raw Desk audio, never deletes.
-const PHONE_POST = ["/ticks", "/capture", "/newsread", "/scan", "/desk", "/deskapprove", "/deskaudio"];
+const PHONE_POST = ["/ticks", "/capture", "/newsread", "/scan", "/desk", "/deskapprove", "/deskaudio", "/usage"];
 function phoneAllowed(method, path) {
-  if (method === "GET") return path !== "/deskaudio";
+  if (method === "GET") return path !== "/deskaudio" && path !== "/usage";
   if (method === "POST") return PHONE_POST.includes(path);
   return false;
 }
@@ -194,7 +201,9 @@ function phoneAllowed(method, path) {
 // Write-only and inbox-only by design: a keyless caller can drop a note in and
 // read nothing back, so nothing in the vault, the brief, money or holdings is
 // exposed by this. Everything else still demands the key.
-const OPEN_POST = ["/desk", "/deskaudio"];
+// /usage joined on 2026-12-05 (zephyr): the apps post counts of opens and button presses, same
+// keyless origin-gated door, write-only, rebuilt field by field in usage.js.
+const OPEN_POST = ["/desk", "/deskaudio", "/usage"];
 
 // The one guard that costs David nothing: these apps are on public GitHub
 // Pages, so the worker URL is readable in suggest.js by anyone. A browser sets
@@ -475,6 +484,12 @@ export default {
     // the Daily Update (lighthouse, 2026-11-25): its own module, same auth
     if (path === "/update" || path === "/update/seen") {
       const r = await handleUpdate(request, env, who, path, method, url, { json, raw200, readBody });
+      if (r) return r;
+    }
+
+    // app usage counts (zephyr, 2026-12-05): its own module; POST never 4xx but 401
+    if (path === "/usage") {
+      const r = await handleUsage(request, env, who, method, url, { json });
       if (r) return r;
     }
 
